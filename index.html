@@ -169,6 +169,11 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
 .cal .fl{font:600 10px var(--font);color:var(--red);line-height:1.2;margin-bottom:2px}
 .gday{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.gday:last-child{border:0}
 .gday .gd{min-width:92px;font-weight:600}.gday .gd small{display:block;font-weight:400;color:var(--muted)}
+.dl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gchip{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:5px 12px;font:700 13px var(--font);cursor:pointer;background:var(--navy);color:#fff}
+.gchip svg{width:15px;height:15px}.gchip.us{background:var(--green)}.gchip[hidden]{display:none}
+.gban{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-radius:14px;padding:14px 18px;background:var(--navy);color:#fff;border:0;width:100%;text-align:left;cursor:pointer;font-family:var(--font)}
+.gban.us{background:var(--green)}.gban svg{width:30px;height:30px;flex:none}.gban .gl{font-size:12px;opacity:.85;text-transform:uppercase;letter-spacing:.04em}.gban .gn{font:800 22px var(--head);line-height:1.2}.gban .gs{font-size:13px;opacity:.9}.gban .gx{margin-left:auto;font-size:13px;opacity:.9;text-align:right}
 .gus{background:var(--green-bg);border-radius:10px;padding:10px;margin:2px -10px}
 </style>
 </head><body>
@@ -181,7 +186,7 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
   </aside>
   <div class="content">
     <header class="top">
-      <div><h1 id="ttl">Tableau de bord</h1><div class="sub" id="dateline"></div></div>
+      <div><h1 id="ttl">Tableau de bord</h1><div class="sub dl"><span id="dateline"></span><button class="gchip" id="gchip" data-act="go" data-v="garde" hidden></button></div></div>
       <div class="topr">
         <span class="sync"><span class="dot off" id="syncdot"></span><span id="synctx">Connexion…</span></span>
         <button class="btn" id="opbtn" data-act="lock" aria-label="Verrouiller la session"></button>
@@ -399,7 +404,7 @@ function vAccueil(){
   const rem=reminders();
   const pct=tm.length?Math.round(done/tm.length*100):0;
   const nHint=notifOK()&&Notification.permission==='default'?`<div class="note info" style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span>Recevez une alerte à chaque nouveau message, même quand PharmaManager est en arrière-plan.</span><button class="btn sm pri" data-act="notifOn">Activer les notifications</button></div>`:'';
-  return `<div style="font:700 18px var(--head)">Bonjour ${esc(nm(uid).split(' ')[0])}, voici l’état de l’officine.</div>${nHint}<div class="grid kpis">
+  return `<div style="font:700 18px var(--head)">Bonjour ${esc(nm(uid).split(' ')[0])}, voici l’état de l’officine.</div>${gardeBanner()}${nHint}<div class="grid kpis">
    <button class="kpi ${urgP.length?'hot':''}" data-act="go" data-v="passation"><span class="n">${pa.length}</span><span class="l">Infos à traiter${urgP.length?` · ${urgP.length} urgente${urgP.length>1?'s':''}`:''}</span></button>
    <button class="kpi ${rup.length?'hot':''}" data-act="go" data-v="commandes"><span class="n">${rup.length}</span><span class="l">Médicaments en rupture</span></button>
    <button class="kpi" data-act="go" data-v="commandes"><span class="n">${att.length}</span><span class="l">Commandes en attente ou non livrées</span></button>
@@ -653,6 +658,10 @@ async function gardeLiveRefresh(){
 const tel=t=>{const n=String(t||'').replace(/[^0-9+]/g,'');return n?`<a href="tel:${n}">${esc(t)}</a>`:''};
 const GTYPE={SEMAINE:'Semaine',WEEKEND:'Week-end',FERIE:'Jour férié',NOEL_NA:'Noël / Nouvel An'};
 function gardeLine(r){const tp=r.k?(GTYPE[r.k]||r.k):'';return `<div class="mn"><div class="tt">${esc(r.n)}${tp&&r.k!=='SEMAINE'?' '+pill(r.k==='WEEKEND'?'blue':'amber',tp):''}${gardeUs(r)?' '+pill('green','Notre pharmacie'):''}</div><div class="sub">${[r.l,r.a,r.v].filter(Boolean).map(esc).join(' · ')}${r.t?' · '+tel(r.t):''}</div></div>`}
+function gardeBanner(){
+  const g=gardeOn(todayStr());if(!g.length)return '';const us=g.some(gardeUs);const r=us?g.find(gardeUs):g[0];
+  const nx=gardeRows().filter(x=>x.d>todayStr()&&gardeUs(x)).sort((a,b)=>a.d.localeCompare(b.d))[0];const tm=gardeOn(ymd(new Date(Date.now()+DAY)))[0];
+  return `<button class="gban${us?' us':''}" data-act="go" data-v="garde">${ico('shield')}<div><div class="gl">Pharmacie de garde aujourd’hui</div><div class="gn">${us?'C’est nous : ':''}${esc(g.map(x=>x.n).join(' · '))}</div><div class="gs">${[r.l,r.k&&r.k!=='SEMAINE'?(GTYPE[r.k]||r.k):'',r.a,r.v,r.t].filter(Boolean).map(esc).join(' · ')}</div></div><div class="gx">${tm?'Demain : <b>'+esc(tm.n)+'</b><br>':''}${nx?'Notre prochaine garde : <b>'+fdate(nx.d)+'</b>':''}</div></button>`}
 function gardeCard(){
   const td=todayStr(),tm=ymd(new Date(Date.now()+DAY));const has=gardeRows().length>0;
   const a=gardeOn(td),b=gardeOn(tm);const nx=gardeRows().filter(r=>r.d>td&&gardeUs(r)).sort((x,y)=>x.d.localeCompare(y.d))[0];
@@ -792,6 +801,7 @@ function render(){
   $('#opbtn').innerHTML=`<span class="av sm">${esc(ini(me_))}</span><span class="opn">${esc(me_)}</span>${ico('lock')}`;
   {const d_=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('#dateline').textContent=d_.charAt(0).toUpperCase()+d_.slice(1)}
   $('#offname').textContent=S.cfgO.nom||'';
+  {const g=gardeOn(todayStr())[0];const c=$('#gchip');if(g){c.hidden=false;c.className='gchip'+(gardeUs(g)?' us':'');c.innerHTML=ico('shield')+'De garde : '+esc(g.n)}else c.hidden=true}
   const sy=window.scrollY;$('#main').innerHTML=RENDER[S.view]();window.scrollTo(0,sy);
 }
 
