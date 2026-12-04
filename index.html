@@ -176,6 +176,9 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
 .gban{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-radius:14px;padding:14px 18px;background:var(--navy);color:#fff;border:0;width:100%;text-align:left;cursor:pointer;font-family:var(--font)}
 .gban.us{background:var(--green)}.gban svg{width:30px;height:30px;flex:none}.gban .gl{font-size:12px;opacity:.85;text-transform:uppercase;letter-spacing:.04em}.gban .gn{font:800 22px var(--head);line-height:1.2}.gban .gs{font-size:13px;opacity:.9}.gban .gx{margin-left:auto;font-size:13px;opacity:.9;text-align:right}
 .gus{background:var(--green-bg);border-radius:10px;padding:10px;margin:2px -10px}
+.plt td,.plt th{text-align:center;padding:8px 6px;border:1px solid var(--line);font-size:13px;vertical-align:middle}
+.plt th.nm,.plt td.nm{text-align:left;white-space:nowrap}.plt td.off{background:var(--bg);color:var(--muted)}.plt td.ecole{background:var(--blue-bg);color:var(--blue);font-weight:600}
+.plt td.conge{background:var(--amber-bg);color:var(--amber);font-weight:600}.plt td.ferie{background:var(--red-bg);color:var(--red);font-weight:600}.plt td.ailleurs{background:#efe9fb;color:#5b3fa0;font-weight:600}.plt td.work{font-weight:600}.plt th.tdy{box-shadow:inset 0 -3px 0 var(--green)}
 </style>
 </head><body>
 
@@ -207,7 +210,7 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
 /* ---------- utilitaires ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+const P={clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
  book:'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z',
  pkg:'M21 8 12 3 3 8v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8',
  list:'M9 6h11 M9 12h11 M9 18h11 M3.5 6l1.5 1.5L7.5 5 M3.5 12l1.5 1.5 2.5-2.5 M3.5 18l1.5 1.5 2.5-2.5',
@@ -243,14 +246,14 @@ const CTYPES=['Congés payés','Récupération','Sans solde','Absence autre'];
 const pill=(c,t)=>`<span class="pill p-${c}">${esc(t)}</span>`;
 
 /* ---------- état ---------- */
-const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
+const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
   prefs:{passation:true,rupture:true,deadline:true,done:true,mensuel:true,temp:true,lastSeen:0},
   names:{},staff:{},cfgO:{},loaded:{},f:{pass:'open',cmd:'actif',pat:'open',mois:monthKey(),cat:'all',q:''}};
 let db,user,dl,uid=null,pid=null,isAdmin=false,canPat=false,platAdmin=false,canW=true,ready=false;
 const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],commandes:['Commandes & ruptures','pkg'],anticiper:['Ruptures à anticiper','trend'],
  taches:['Tâches mensuelles et trimestrielles','list'],temperatures:['Températures','thermo'],patients:['Informations patients','user'],
- documents:['Documents & procédures','folder'],conges:['Congés & absences','cal'],garde:['Pharmacie de garde','shield'],equipe:['Équipe','users'],parametres:['Paramètres','sliders']};
-const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',anticiper:'À anticiper',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
+ documents:['Documents & procédures','folder'],conges:['Congés & absences','cal'],planning:['Planning de l’équipe','clock'],garde:['Pharmacie de garde','shield'],equipe:['Équipe','users'],parametres:['Paramètres','sliders']};
+const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',anticiper:'À anticiper',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
 const staffIds=()=>Object.keys(S.staff).filter(k=>S.staff[k].actif!==false).sort((a,b)=>S.staff[a].nom.localeCompare(S.staff[b].nom,'fr'));
 const nm=id=>(S.staff[id]&&S.staff[id].nom)||S.names[id]||(id==='__admin'?'Administrateur':'Un collègue');
 const ini=n=>(n||'?').split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
@@ -424,6 +427,7 @@ function vAccueil(){
    <section class="card"><h2>Températures<button class="lk" data-act="go" data-v="temperatures">Relevés</button></h2>${tempCards(true)}</section>
    ${gardeCard()}
    ${antCard()}
+   ${planCard()}
    ${absCard()}
    <section class="card"><h2>Dernières modifications</h2>
     ${list(S.audit.slice(0,8),'Aucune activité enregistrée.',a=>`<div class="item"><div class="mn"><div>${esc(nm(a.uid))} ${esc(a.txt)}</div><div class="sub">${fdt(a.ts)}</div></div></div>`)}</section>
@@ -685,6 +689,50 @@ function vGarde(){
    ${ons.length?`<section class="card"><h2>De garde aujourd’hui</h2><div class="list">${ons.map(r=>`<div class="item ${gardeUs(r)?'gus':''}">${gardeLine(r)}</div>`).join('')}</div></section>`:''}
    ${all.length?`<div class="chips"><button class="chip" aria-pressed="${f==='avenir'}" data-act="gdf" data-k="avenir">À venir (45 jours)</button><button class="chip" aria-pressed="${f==='nous'}" data-act="gdf" data-k="nous">Notre pharmacie (${us.length})</button><button class="chip" aria-pressed="${f==='hist'}" data-act="gdf" data-k="hist">Historique</button></div>
    <section class="card">${body||'<div class="empty">Aucune garde dans cette catégorie.</div>'}</section>`:`<section class="card"><h2>Tableau des gardes non chargé</h2><div class="sub">Indiquez le lien de la feuille Google « Gardes-Pharma-Fourmies » (partagée en lecture pour « toute personne disposant du lien ») ou importez un export du fichier.</div></section>`}`}
+/* ---------- planning hebdomadaire de l'équipe ---------- */
+const PLH='9h-12h · 14h-19h',PLS='9h-12h';
+const PLAN0=[
+ {n:'Emmanuelle',j:{1:'CSAPA',2:PLH,3:PLH,4:PLH,5:'Pharmacie St Pierre',6:'Pharmacie St Pierre'}},
+ {n:'Frédéric',j:{1:PLH,2:PLH,3:PLH,4:PLH,5:PLH,6:PLS}},
+ {n:'Clara',j:{1:PLH,2:PLH,3:PLH,4:'',5:PLH,6:PLS}},
+ {n:'Alexy',j:{1:'École',2:'École',3:'',4:PLH,5:PLH,6:PLS}}];
+const planRows=()=>(S.plan&&S.plan.people)||PLAN0;
+const JL=['','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+function planHours(txt){let h=0;String(txt||'').replace(/(\d{1,2})\s*h\s*(\d{2})?\s*[-–à]\s*(\d{1,2})\s*h\s*(\d{2})?/g,(m,a,b,c,d)=>{h+=(+c+(+d||0)/60)-(+a+(+b||0)/60);return m});return h}
+const fh=h=>(Math.round(h*10)/10).toString().replace('.',',')+' h';
+function planStaff(p){const k=norm(p.n);if(!k)return '';return Object.keys(S.staff).find(id=>S.staff[id].actif!==false&&norm(S.staff[id].nom).includes(k))||''}
+function planDay(p,ds){
+  const dow=pd(ds).getDay();if(dow===0)return{t:'off',x:'—'};
+  const fe=ferie(ds);if(fe)return{t:'ferie',x:'Férié'};
+  const sid=planStaff(p);if(sid&&S.conges.some(c=>c.statut==='valide'&&c.staff===sid&&c.debut<=ds&&ds<=c.fin))return{t:'conge',x:'Congé'};
+  const x=(p.j&&p.j[dow])||'';if(!x)return{t:'off',x:'Repos'};
+  if(/[ée]cole/i.test(x))return{t:'ecole',x:x};
+  if(!planHours(x))return{t:'ailleurs',x:x};
+  return{t:'work',x}}
+function planCard(){
+  const td=todayStr();const rows=planRows().map(p=>({p,d:planDay(p,td)}));const dow=pd(td).getDay();
+  const w=rows.filter(r=>r.d.t==='work'),o=rows.filter(r=>r.d.t!=='work');
+  const fe=ferie(td),nf=nextFerie();
+  return `<section class="card"><h2>Équipe aujourd’hui<button class="lk" data-act="go" data-v="planning">Planning</button></h2>
+   ${dow===0?'<div class="empty">Dimanche : officine fermée.</div>':fe?`<div class="note info">Jour férié : ${esc(fe)}</div>`:''}
+   ${w.length?`<div class="list">${w.map(r=>`<div class="item"><span class="av sm">${esc(ini(r.p.n))}</span><div class="mn"><div class="tt">${esc(r.p.n)}</div></div><span class="sub">${esc(r.d.x)}</span></div>`).join('')}</div>`:(dow!==0&&!fe?'<div class="empty">Personne n’est prévu aujourd’hui.</div>':'')}
+   ${o.length&&dow!==0&&!fe?`<div class="sub" style="margin-top:8px">${o.map(r=>esc(r.p.n)+' ('+esc(r.d.t==='conge'?'congé':r.d.t==='ecole'?'école':r.d.t==='ailleurs'?r.d.x:'repos')+')').join(' · ')}</div>`:''}
+   ${nf?`<div class="sub" style="margin-top:8px">Prochain jour férié : <b>${esc(nf[1])}</b> le ${fdate(nf[0])}</div>`:''}</section>`}
+function weekStart(ds){const d=pd(ds);const k=(d.getDay()+6)%7;return ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()-k))}
+function vPlanning(){
+  const ws=S.f.pw||weekStart(todayStr());const td=todayStr();
+  const days=Array.from({length:6},(_,i)=>{const d=pd(ws);return ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+i))});
+  const rows=planRows();
+  const head=days.map((d,i)=>`<th class="${d===td?'tdy':''}">${JL[i+1].slice(0,3)}.<br><span class="sub">${d.slice(8)}/${d.slice(5,7)}</span></th>`).join('');
+  const body=rows.map((p,ix)=>{const tot=[1,2,3,4,5,6].reduce((a,k)=>a+planHours((p.j||{})[k]),0);
+    return `<tr><td class="nm"><strong>${esc(p.n)}</strong></td>${days.map(d=>{const x=planDay(p,d);return `<td class="${x.t}">${esc(x.x)}</td>`}).join('')}<td>${fh(tot)}</td>${isAdmin?`<td style="white-space:nowrap"><button class="btn sm" data-act="planEdit" data-i="${ix}">Modifier</button> <button class="btn sm danger" data-act="planDel" data-i="${ix}" aria-label="Retirer">${ico('trash')}</button></td>`:''}</tr>`}).join('');
+  const f=ymd(new Date(pd(ws).getFullYear(),pd(ws).getMonth(),pd(ws).getDate()+5));
+  return `<div class="toolbar"><div class="sub">Horaires habituels, congés validés et jours fériés pris en compte.</div>${isAdmin?`<button class="btn pri" data-act="planAdd">${ico('plus')} Ajouter une personne</button>`:''}</div>
+   <section class="card tblw"><h2><span>Semaine du ${fdate(ws)} au ${fdate(f)}</span><span><button class="btn sm" data-act="pwMove" data-d="-1" aria-label="Semaine précédente">‹</button> <button class="btn sm" data-act="pwMove" data-d="0">Cette semaine</button> <button class="btn sm" data-act="pwMove" data-d="1" aria-label="Semaine suivante">›</button></span></h2>
+   <table class="plt" style="min-width:760px"><thead><tr><th class="nm"></th>${head}<th>Heures / sem.</th>${isAdmin?'<th></th>':''}</tr></thead><tbody>${body}</tbody></table>
+   <div class="sub" style="margin-top:8px">Dimanche : fermé. Heures par semaine calculées sur les horaires habituels (hors congés et jours fériés).</div></section>`}
+const PLF=()=>[1,2,3,4,5,6].map(k=>({n:'j'+k,l:JL[k]+' (ex. 9h-12h · 14h-19h, École, ou autre lieu ; vide = repos)'}));
+function planSave(i,v){const rows=JSON.parse(JSON.stringify(planRows()));const j={};[1,2,3,4,5,6].forEach(k=>{j[k]=String(v['j'+k]||'').trim()});const p={n:v.nom.trim(),j};if(i==null)rows.push(p);else rows[i]=p;return db.doc('config/planning').set({people:rows})}
 /* ---------- ruptures à anticiper (top 100 des ventes + liste ANSM) ---------- */
 const norm=t=>String(t==null?'':t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9.,\/ ]+/g,' ').replace(/\s+/g,' ').trim();
 const STOP=new Set('mg ml ui mcg boite cpr cp comprime comprimes gelule gelules sol solution buv buvable inj injectable sachet sachets pellicule pellicules film dispersible orodispersible effervescent pour de du la le les des et en au flacon tube creme gel pommade suspension poudre sirop collyre unidose ampoule amp stylo seringue dose doses adulte adultes enfant enfants nourrisson generique gen biogaran teva sandoz arrow mylan viatris zentiva cristers zydus almus ratiopharm accord evolugen substipharm qualimed alter sanofi opella lab laboratoires maj action requise nouveau'.split(' '));
@@ -787,7 +835,7 @@ function impMap(){
 }
 const stOf=t=>{const n=norm(t);return /remise/.test(n)?'remise':/arret/.test(n)?'arret':/tension/.test(n)?'tension':/risque/.test(n)?'risque':/rupture/.test(n)?'rupture':''};
 
-const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,anticiper:vAnticiper,garde:vGarde,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
+const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,anticiper:vAnticiper,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
 function render(){
   if(!ready||!uid)return;
   const ae=document.activeElement;
@@ -906,6 +954,11 @@ const A={
   async gardeFile(){const f=$('#gfile').files[0],t=$('#gpaste').value.trim();if(!f&&!t){toast('Choisissez un fichier ou collez un tableau.','err');return}
     try{const rows=(await fileRows(f,t)).filter(r=>r.filter(c=>String(c).trim()!=='').length>=2);if(rows.length<2){toast('Fichier vide ou illisible.','err');return}
       const h=gardeHdrIdx(rows);IMP={kind:'garde',hdr:rows[h].map(String),data:rows.slice(h+1)};impMap()}catch(e){toast('Lecture impossible : vérifiez le format.','err')}},
+  pwMove(d){const cur=S.f.pw||weekStart(todayStr());const n=+d.d;S.f.pw=n===0?weekStart(todayStr()):ymd(new Date(pd(cur).getFullYear(),pd(cur).getMonth(),pd(cur).getDate()+7*n));render()},
+  planEdit(d){if(!isAdmin)return;const i=+d.i,p=planRows()[i];modalForm('Horaires de '+p.n,[{n:'nom',l:'Prénom',req:1}].concat(PLF()),Object.assign({nom:p.n},Object.fromEntries([1,2,3,4,5,6].map(k=>['j'+k,(p.j||{})[k]||'']))),v=>W(async()=>{await planSave(i,v);log('planning','a modifié les horaires de '+v.nom)},'Horaires enregistrés'),{intro:'Saisissez les plages sous la forme 9h-12h · 14h-19h. Laissez vide pour un jour de repos, écrivez « École », ou le nom d’un autre lieu de travail (ex. CSAPA).'});},
+  planAdd(){if(!isAdmin)return;modalForm('Ajouter une personne au planning',[{n:'nom',l:'Prénom',req:1}].concat(PLF()),{},v=>W(async()=>{await planSave(null,v);log('planning','a ajouté '+v.nom+' au planning')},'Personne ajoutée'))},
+  planDel(d){if(!isAdmin)return;const p=planRows()[+d.i];modalView(`<h2>Retirer ${esc(p.n)} du planning ?</h2><div class="mfoot"><button class="btn" data-act="close">Annuler</button><button class="btn danger" data-act="planDelOk" data-i="${d.i}">Retirer</button></div>`)},
+  planDelOk(d){closeModal();const rows=planRows().filter((_,k)=>k!==+d.i);W(async()=>{await db.doc('config/planning').set({people:rows});log('planning','a retiré une personne du planning')},'Personne retirée')},
   antf(d){S.f.ant=d.k;render()},
   impOpen(d){modalView(`<h2>${d.k==='top'?'Importer le top 100 des ventes':'Importer la liste ANSM'}</h2>
    <div class="sub">${d.k==='top'?'Fichier Excel ou CSV exporté de votre logiciel : une ligne par produit, avec le nom, la quantité vendue et, si possible, le stock.':'Fichier Excel obtenu avec le bouton « Exporter » de la page ANSM Disponibilité des médicaments.'}</div>
@@ -1075,6 +1128,7 @@ async function boot(){
   sub('staff',db.collection('staff'),s=>{S.staff={};s.docs.forEach(d=>S.staff[d.id]=d.data())});
   subObj('cfgO',db.doc('config/officine'),d=>{S.cfgO=d||{};startIdle()});
   subObj('cfgT',db.doc('config/taches'),d=>{S.cfgT=(d&&d.items)||[]});
+  subObj('plan',db.doc('config/planning'),d=>{S.plan=d});
   subObj('garde',db.doc('config/garde'),d=>{S.garde=d;gardeLiveRefresh()});
   subObj('top',db.doc('anticipation/top100'),d=>{S.top=d});
   subObj('ansmMeta',db.doc('anticipation/ansm_meta'),d=>{S.ansmMeta=d});
