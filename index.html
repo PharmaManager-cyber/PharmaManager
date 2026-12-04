@@ -9,6 +9,7 @@
 <script src="seed-defaults.js"></script>
 <script src="firebase-shim.js"></script>
 <title>PharmaManager</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b2545'/%3E%3Cpath fill='%231f9d6b' d='M25 10h14v15h15v14H39v15H25V39H10V25h15z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M18 32h8l3-6 5 12 3-6h9'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap">
 <style>
 /* Mise en page : menu latéral marine à gauche, contenu en cartes à droite ; passe en barre horizontale sur mobile. */
@@ -164,12 +165,17 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
   .row2{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:no-preference){.toast{animation:in .25s ease}@keyframes in{from{transform:translateY(8px);opacity:0}}}
+.cal td.fer,.cgt td.fer{background:var(--red-bg)}
+.cal .fl{font:600 10px var(--font);color:var(--red);line-height:1.2;margin-bottom:2px}
+.gday{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.gday:last-child{border:0}
+.gday .gd{min-width:92px;font-weight:600}.gday .gd small{display:block;font-weight:400;color:var(--muted)}
+.gus{background:var(--green-bg);border-radius:10px;padding:10px;margin:2px -10px}
 </style>
 </head><body>
 
 <div class="shell">
   <aside class="side">
-    <div class="brand"><div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><span>PharmaManager<small id="offname"></small></span></div>
+    <div class="brand"><div class="logo"><svg class="i" viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></div><span>PharmaManager<small id="offname"></small></span></div>
     <nav id="nav" aria-label="Rubriques"></nav>
     <div class="sidefoot" id="sidefoot"></div>
   </aside>
@@ -195,7 +201,7 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
 /* ---------- utilitaires ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+const P={shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
  book:'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z',
  pkg:'M21 8 12 3 3 8v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8',
  list:'M9 6h11 M9 12h11 M9 18h11 M3.5 6l1.5 1.5L7.5 5 M3.5 12l1.5 1.5 2.5-2.5 M3.5 18l1.5 1.5 2.5-2.5',
@@ -219,20 +225,26 @@ const DAY=864e5;
 const tv=t=>t.affichage!=null?t.valeur+' / '+t.affichage+' °C':t.valeur+' °C';
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-function ouvr(deb,fin,from,to){const a=pd(deb>from?deb:from),b=pd(fin<to?fin:to);let n=0;for(let d=a;d<=b;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))if(d.getDay()!==0)n++;return n}
+const FER={};
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+function feries(y){if(FER[y])return FER[y];const o={};const add=(m,d,n)=>{o[y+'-'+pad(m)+'-'+pad(d)]=n};const E=easter(y);const pl=(n,l)=>{o[ymd(new Date(E.getFullYear(),E.getMonth(),E.getDate()+n))]=l};
+  add(1,1,'Jour de l’An');pl(1,'Lundi de Pâques');add(5,1,'Fête du Travail');add(5,8,'Victoire 1945');pl(39,'Ascension');pl(50,'Lundi de Pentecôte');add(7,14,'Fête nationale');add(8,15,'Assomption');add(11,1,'Toussaint');add(11,11,'Armistice 1918');add(12,25,'Noël');return FER[y]=o}
+const ferie=ds=>feries(+ds.slice(0,4))[ds]||'';
+function nextFerie(){const td=todayStr();const y=+td.slice(0,4);const l=Object.entries(Object.assign({},feries(y),feries(y+1))).filter(([d])=>d>=td).sort((a,b)=>a[0].localeCompare(b[0]));return l[0]||null}
+function ouvr(deb,fin,from,to){const a=pd(deb>from?deb:from),b=pd(fin<to?fin:to);let n=0;for(let d=a;d<=b;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))if(d.getDay()!==0&&!ferie(ymd(d)))n++;return n}
 function exercice(){const n=new Date();const y=n.getMonth()>=5?n.getFullYear():n.getFullYear()-1;return[y+'-06-01',(y+1)+'-05-31']}
 const CTYPES=['Congés payés','Récupération','Sans solde','Absence autre'];
 const pill=(c,t)=>`<span class="pill p-${c}">${esc(t)}</span>`;
 
 /* ---------- état ---------- */
-const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},top:null,ansmMeta:null,ansm:[],excl:[],conges:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
+const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
   prefs:{passation:true,rupture:true,deadline:true,done:true,mensuel:true,temp:true,lastSeen:0},
   names:{},staff:{},cfgO:{},loaded:{},f:{pass:'open',cmd:'actif',pat:'open',mois:monthKey(),cat:'all',q:''}};
 let db,user,dl,uid=null,pid=null,isAdmin=false,canPat=false,platAdmin=false,canW=true,ready=false;
 const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],commandes:['Commandes & ruptures','pkg'],anticiper:['Ruptures à anticiper','trend'],
  taches:['Tâches mensuelles et trimestrielles','list'],temperatures:['Températures','thermo'],patients:['Informations patients','user'],
- documents:['Documents & procédures','folder'],conges:['Congés & absences','cal'],equipe:['Équipe','users'],parametres:['Paramètres','sliders']};
-const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',anticiper:'À anticiper',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',equipe:'Équipe',parametres:'Paramètres'};
+ documents:['Documents & procédures','folder'],conges:['Congés & absences','cal'],garde:['Pharmacie de garde','shield'],equipe:['Équipe','users'],parametres:['Paramètres','sliders']};
+const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',anticiper:'À anticiper',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
 const staffIds=()=>Object.keys(S.staff).filter(k=>S.staff[k].actif!==false).sort((a,b)=>S.staff[a].nom.localeCompare(S.staff[b].nom,'fr'));
 const nm=id=>(S.staff[id]&&S.staff[id].nom)||S.names[id]||(id==='__admin'?'Administrateur':'Un collègue');
 const ini=n=>(n||'?').split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
@@ -246,7 +258,11 @@ function setOp(id){uid=id;S.pass=filterPass(S.passAll||[]);isAdmin=!!id&&(id==='
 /* ---------- écritures ---------- */
 async function W(fn,ok){try{await fn();if(ok)toast(ok)}catch(e){console.error(e);toast('Action refusée : droits insuffisants ou connexion perdue.','err')}}
 function log(type,txt){if(!db||!uid)return;db.collection('audit').add({uid,ts:Date.now(),type,txt}).catch(()=>{})}
-function toast(msg,kind){const t=document.createElement('div');t.className='toast '+(kind||'');t.textContent=msg;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),kind==='err'?6000:5000)}
+let AC=null;
+function beep(){try{if(S.prefs.son===false)return;AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=880;g.gain.value=.05;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+.35);o.stop(AC.currentTime+.4)}catch(e){}}
+const notifOK=()=>typeof Notification!=='undefined';
+function sysNotify(msg,tag){beep();try{if(notifOK()&&Notification.permission==='granted'&&(document.hidden||!document.hasFocus())){const n=new Notification('PharmaManager',{body:msg,tag:tag||'pm-'+Date.now(),icon:'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230b2545%27/%3E%3Cpath fill=%27%231f9d6b%27 d=%27M25 10h14v15h15v14H39v15H25V39H10V25h15z%27/%3E%3C/svg%3E'});n.onclick=()=>{try{window.focus()}catch(e){}n.close()}}}catch(e){}}
+function toast(msg,kind){if(kind==='urg')sysNotify(msg);const t=document.createElement('div');t.className='toast '+(kind||'');t.textContent=msg;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),kind==='err'?6000:5000)}
 
 /* ---------- formulaires ---------- */
 function fld(f,v){
@@ -356,6 +372,7 @@ function reminders(){
     S.temp.filter(t=>t.anomalie&&!t.traitee).forEach(t=>out.push({l:'urg',t:`Anomalie de température non traitée : ${t.appareil} (${tv(t)})`,go:'temperatures'}));
     if(new Date().getHours()>=10)S.cfgTemp.forEach(a=>{const td=new Date();td.setHours(0,0,0,0);if(!S.temp.some(t=>t.appId===a.id&&t.ts>=td.getTime()))out.push({l:'warn',t:`Aucun relevé aujourd’hui : ${a.nom}`,go:'temperatures'})});
   }
+  {const us=gardeRows().filter(r=>gardeUs(r)&&r.d<=ymd(new Date(now+DAY))&&(r.f||r.d)>=todayStr());if(us.length)out.push({l:'warn',t:'Notre pharmacie est de garde '+(us[0].d<=todayStr()?'aujourd’hui':'demain'),go:'garde'})}
   if(P_.done)S.audit.filter(a=>a.type==='tache_done'&&a.uid!==uid&&now-a.ts<DAY).slice(0,4).forEach(a=>out.push({l:'info',t:`${nm(a.uid)} ${a.txt}`,go:'taches'}));
   if(P_.mensuel&&new Date().getDate()<=3&&tm.length){const r=tm.filter(t=>t.statut!=='done').length;if(r)out.push({l:'info',t:`Nouvelle checklist de ${monthLabel(m)} : ${r} tâche${r>1?'s':''} à réaliser`,go:'taches'})}
   const o={urg:0,warn:1,info:2};return out.sort((a,b)=>o[a.l]-o[b.l]);
@@ -381,7 +398,8 @@ function vAccueil(){
   const mine=rest.filter(t=>t.resp===uid);const jr=S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done');
   const rem=reminders();
   const pct=tm.length?Math.round(done/tm.length*100):0;
-  return `<div style="font:700 18px var(--head)">Bonjour ${esc(nm(uid).split(' ')[0])}, voici l’état de l’officine.</div><div class="grid kpis">
+  const nHint=notifOK()&&Notification.permission==='default'?`<div class="note info" style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span>Recevez une alerte à chaque nouveau message, même quand PharmaManager est en arrière-plan.</span><button class="btn sm pri" data-act="notifOn">Activer les notifications</button></div>`:'';
+  return `<div style="font:700 18px var(--head)">Bonjour ${esc(nm(uid).split(' ')[0])}, voici l’état de l’officine.</div>${nHint}<div class="grid kpis">
    <button class="kpi ${urgP.length?'hot':''}" data-act="go" data-v="passation"><span class="n">${pa.length}</span><span class="l">Infos à traiter${urgP.length?` · ${urgP.length} urgente${urgP.length>1?'s':''}`:''}</span></button>
    <button class="kpi ${rup.length?'hot':''}" data-act="go" data-v="commandes"><span class="n">${rup.length}</span><span class="l">Médicaments en rupture</span></button>
    <button class="kpi" data-act="go" data-v="commandes"><span class="n">${att.length}</span><span class="l">Commandes en attente ou non livrées</span></button>
@@ -398,6 +416,7 @@ function vAccueil(){
     ${list(jr.concat(mine.length?mine:rest).slice(0,7),'Toutes les tâches du mois sont terminées.',t=>{const late=deadline(t)<new Date();return `<div class="item click" data-act="go" data-v="taches"><div class="mn"><div class="tt">${esc(t.titre)}</div><div class="sub">${t.resp?esc(nm(t.resp)):'Non attribuée'} · ${t.freq==='jour'?'à faire aujourd’hui':'avant le '+fday(deadline(t))}</div></div>${late?pill('red','En retard'):pill(TSTAT[t.statut][1],TSTAT[t.statut][0])}</div>`})}
     ${mine.length?`<div class="sub" style="margin-top:6px">Vos tâches attribuées sont affichées en premier.</div>`:''}</section>
    <section class="card"><h2>Températures<button class="lk" data-act="go" data-v="temperatures">Relevés</button></h2>${tempCards(true)}</section>
+   ${gardeCard()}
    ${antCard()}
    ${absCard()}
    <section class="card"><h2>Dernières modifications</h2>
@@ -535,7 +554,8 @@ function vParametres(){
 }
 
 function accountCard(){
-  return `<section class="card"><h2>Ma session</h2><div class="item"><span class="av">${esc(ini(nm(uid)))}</span><div class="mn"><div class="tt">${esc(nm(uid))}</div><div class="sub">${ROLES[myRole()]}</div></div>${uid!=='__admin'?`<button class="btn sm" data-act="changePin">Changer mon code</button>`:''}<button class="btn sm" data-act="lock">${ico('lock')} Verrouiller</button></div></section>`
+  return `<section class="card"><h2>Ma session</h2><div class="item"><span class="av">${esc(ini(nm(uid)))}</span><div class="mn"><div class="tt">${esc(nm(uid))}</div><div class="sub">${ROLES[myRole()]}</div></div>${uid!=='__admin'?`<button class="btn sm" data-act="changePin">Changer mon code</button>`:''}<button class="btn sm" data-act="lock">${ico('lock')} Verrouiller</button></div>
+   ${notifOK()?`<div class="item"><div class="mn"><div class="tt">Notifications sur cet appareil</div><div class="sub">${Notification.permission==='granted'?'Activées : une alerte s’affiche à chaque nouveau message, demande de congés ou commande urgente, tant que PharmaManager est ouvert dans un onglet.':Notification.permission==='denied'?'Bloquées par le navigateur : autorisez-les dans les réglages du site (icône à gauche de l’adresse).':'Désactivées sur cet appareil.'}</div></div>${Notification.permission==='default'?`<button class="btn sm pri" data-act="notifOn">Activer</button>`:Notification.permission==='granted'?`<button class="btn sm" data-act="notifTest">Tester</button>`:''}</div>`:''}</section>`
   +(isAdmin?`<section class="card"><h2>Officine</h2><div class="item"><div class="mn"><div class="tt">${esc(S.cfgO.nom||'Nom non renseigné')}${S.cfgO.ville?' · '+esc(S.cfgO.ville):''}</div><div class="sub">Verrouillage automatique après ${S.cfgO.verrou==null?5:S.cfgO.verrou} min d’inactivité (0 = désactivé)</div></div><button class="btn sm" data-act="editOff">Modifier</button></div></section>`:'');
 }
 /* ---------- congés & absences ---------- */
@@ -563,14 +583,15 @@ function calHtml(y,mo){
     if(!d)return '<td class="out"></td>';
     const ds=y+'-'+pad(mo)+'-'+pad(d);
     const ab=S.conges.filter(c=>c.statut!=='refuse'&&c.debut<=ds&&ds<=c.fin).sort((a,b)=>(a.statut==='valide'?0:1)-(b.statut==='valide'?0:1));
-    return `<td class="${ds===td?'today':''}${j===6?' sun':''}"><div class="dn">${d}</div>${ab.slice(0,4).map(c=>`<div class="ab ${c.statut==='valide'?'v':'d'}" title="${esc(nm(c.staff)+' · '+c.type+(c.statut==='valide'?'':' (en attente)'))}">${esc(shortName(nm(c.staff)))}</div>`).join('')}${ab.length>4?`<div class="sub">+${ab.length-4} autres</div>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+    const fe=ferie(ds);
+    return `<td class="${ds===td?'today':''}${j===6?' sun':''}${fe?' fer':''}"><div class="dn">${d}</div>${fe?`<div class="fl">${esc(fe)}</div>`:''}${ab.slice(0,4).map(c=>`<div class="ab ${c.statut==='valide'?'v':'d'}" title="${esc(nm(c.staff)+' · '+c.type+(c.statut==='valide'?'':' (en attente)'))}">${esc(shortName(nm(c.staff)))}</div>`).join('')}${ab.length>4?`<div class="sub">+${ab.length-4} autres</div>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function vConges(){
   const m=S.f.cm||monthKey();const[y,mo]=m.split('-').map(Number);const nd=new Date(y,mo,0).getDate();const td=todayStr();
   const ids=staffIds();const L='DLMMJVS';
   const head=Array.from({length:nd},(_,i)=>{const ds=m+'-'+pad(i+1);return `<th class="${ds===td?'tdy':''}">${i+1}<br>${L[new Date(y,mo-1,i+1).getDay()]}</th>`}).join('');
   const rows=ids.map(id=>`<tr><td class="nm">${esc(nm(id))}</td>${Array.from({length:nd},(_,i)=>{const ds=m+'-'+pad(i+1);const c=S.conges.find(x=>x.staff===id&&x.statut!=='refuse'&&x.debut<=ds&&ds<=x.fin);const we=new Date(y,mo-1,i+1).getDay()===0;
-    return `<td class="${c?(c.statut==='valide'?'v':'d'):we?'we':''}"${c?` title="${esc(c.type+' ('+(c.statut==='valide'?'validée':'en attente')+')')}"`:''}></td>`}).join('')}</tr>`).join('');
+    const fe=ferie(ds);return `<td class="${c?(c.statut==='valide'?'v':'d'):fe?'fer':we?'we':''}"${!c&&fe?` title="${esc(fe)}"`:''}${c?` title="${esc(c.type+' ('+(c.statut==='valide'?'validée':'en attente')+')')}"`:''}></td>`}).join('')}</tr>`).join('');
   const pend=S.conges.filter(c=>c.statut==='demande').sort((a,b)=>a.debut.localeCompare(b.debut));
   const up=S.conges.filter(c=>c.fin>=td&&c.statut!=='demande').sort((a,b)=>a.debut.localeCompare(b.debut));
   const past=S.conges.filter(c=>c.fin<td).sort((a,b)=>b.debut.localeCompare(a.debut)).slice(0,10);
@@ -584,14 +605,76 @@ function vConges(){
    <section class="card tblw"><h2><span>Planning de l’équipe · ${esc(monthLabel(m))}</span><span><button class="btn sm" data-act="cmMove" data-d="-1" aria-label="Mois précédent">‹</button> <button class="btn sm" data-act="cmMove" data-d="0">Aujourd’hui</button> <button class="btn sm" data-act="cmMove" data-d="1" aria-label="Mois suivant">›</button></span></h2>
     <div class="chips" style="margin-bottom:10px"><button class="chip" aria-pressed="${S.f.cv!=='grid'}" data-act="cv" data-k="cal">Calendrier</button><button class="chip" aria-pressed="${S.f.cv==='grid'}" data-act="cv" data-k="grid">Par collaborateur</button></div>
     ${S.f.cv==='grid'?(ids.length?`<table class="cgt"><thead><tr><th class="nm"></th>${head}</tr></thead><tbody>${rows}</tbody></table>`:'<div class="empty">Aucun collaborateur.</div>'):calHtml(y,mo)}
-    <div class="sub" style="margin-top:8px"><span class="pill p-green">Validée</span> <span class="pill p-amber">En attente</span> Dimanches en bleu pâle, jour en cours encadré.</div></section>
+    <div class="sub" style="margin-top:8px"><span class="pill p-green">Validée</span> <span class="pill p-amber">En attente</span> <span class="pill p-red">Jour férié</span> Dimanches en bleu pâle, jour en cours encadré.</div></section>
    <section class="card"><h2>Absences à venir</h2>${list(up,'Aucune absence à venir.',cgItem)}${!canValid()&&S.conges.some(c=>c.statut==='demande')?`<div class="sub" style="margin-top:8px">Vos demandes en attente de validation :</div><div class="list">${S.conges.filter(c=>c.statut==='demande'&&c.auteur===uid).map(cgItem).join('')}</div>`:''}</section>
    <section class="card tblw"><h2>${canValid()?'Soldes de congés payés':'Mon solde de congés payés'} <span class="sub">Exercice du ${fdate(ex0)} au ${fdate(ex1)}</span></h2>
     <table style="min-width:420px"><thead><tr><th>Collaborateur</th><th>Droit</th><th>Pris</th><th>En attente</th><th>Solde</th></tr></thead><tbody>${sold||'<tr><td colspan="5" class="empty">Aucun solde à afficher.</td></tr>'}</tbody></table>
-    <div class="sub" style="margin-top:6px">Comptés en jours ouvrables (du lundi au samedi, dimanches exclus). Les jours fériés ne sont pas déduits automatiquement. Le droit annuel (30 jours par défaut) se règle dans Équipe.</div></section>
+    <div class="sub" style="margin-top:6px">Comptés en jours ouvrables (du lundi au samedi, dimanches exclus). Les jours fériés (en rouge pâle dans le calendrier) ne sont pas décomptés. Le droit annuel (30 jours par défaut) se règle dans Équipe.</div></section>
    ${past.length?`<section class="card"><h2>Historique récent</h2><div class="list">${past.map(cgItem).join('')}</div></section>`:''}`;
 }
 
+/* ---------- pharmacie de garde (feuille Google « Gardes-Pharma-Fourmies », page « historique ») ---------- */
+const MOIS_FR={janvier:1,janv:1,fevrier:2,fevr:2,mars:3,avril:4,avr:4,mai:5,juin:6,juillet:7,juil:7,aout:8,septembre:9,sept:9,octobre:10,oct:10,novembre:11,nov:11,decembre:12,dec:12};
+function toISOfr(v){
+  const a=toISO(v);if(a)return a;
+  const t=norm(v);const m=t.match(/(\d{1,2})\s*(?:er)?\s+([a-z]+)\.?\s+(\d{4})/);
+  if(m&&MOIS_FR[m[2]])return m[3]+'-'+pad(MOIS_FR[m[2]])+'-'+pad(+m[1]);
+  return '';
+}
+function parseCSV(t){const rows=[];let r=[],c='',q=false;t=String(t).replace(/^﻿/,'');
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';rows.push(r);r=[]}
+    else c+=ch}
+  if(c!==''||r.length){r.push(c);rows.push(r)}return rows}
+const gardeSheetId=u=>{const m=String(u||'').match(/\/d\/([A-Za-z0-9_-]+)/);return m?m[1]:/^[A-Za-z0-9_-]{25,}$/.test(String(u||'').trim())?u.trim():''};
+async function gardeFetchRows(url,tab){
+  const id=gardeSheetId(url);if(!id)throw new Error('url');
+  const r=await fetch('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=out:csv&sheet='+encodeURIComponent(tab||'historique'));
+  if(!r.ok)throw new Error('http '+r.status);const t=await r.text();
+  if(/^\s*<(!doctype|html)/i.test(t))throw new Error('acces');
+  return parseCSV(t).filter(x=>x.filter(c=>String(c).trim()!=='').length>=2)}
+function gardeHdrIdx(rows){for(let i=0;i<Math.min(rows.length,12);i++){const t=rows[i].map(norm).join(' ');if(/pharmacie|officine/.test(t)&&/date|jour|debut|\bdu\b/.test(t))return i}return 0}
+function gardeBuild(data,g){
+  const td=ymd(new Date(Date.now()-400*DAY));const out=[];
+  data.forEach(r=>{const d=toISOfr(r[g.d]);if(!d)return;const f=g.f>=0?toISOfr(r[g.f]):'';
+    const n=String(r[g.n]==null?'':r[g.n]).trim();if(!n)return;
+    out.push({d,f:f&&f>d?f:'',n:n.slice(0,80),a:g.a>=0?String(r[g.a]||'').trim().slice(0,100):'',v:g.v>=0?String(r[g.v]||'').trim().slice(0,50):'',t:g.t>=0?String(r[g.t]||'').trim().slice(0,30):'',k:g.k>=0?String(r[g.k]||'').trim().slice(0,20):'',l:g.l>=0?String(r[g.l]||'').trim().slice(0,40):''})});
+  out.sort((a,b)=>a.d.localeCompare(b.d));return out.filter(x=>(x.f||x.d)>=td).slice(-1500)}
+function gardeRows(){return S.gardeLive||(S.garde&&S.garde.rows)||[]}
+const gardeOn=ds=>gardeRows().filter(r=>r.d<=ds&&ds<=(r.f||r.d));
+const gardeUs=r=>{const k=norm(S.cfgO.gardeNom==null?'jagielski':S.cfgO.gardeNom);return !!k&&norm(r.n+' '+r.v).includes(k)};
+let gliveAt=0;
+async function gardeLiveRefresh(){
+  const g=S.garde;if(!g||!g.url||!g.map||Date.now()-gliveAt<36e5)return;gliveAt=Date.now();
+  try{const rows=await gardeFetchRows(g.url,g.tab);const h=gardeHdrIdx(rows);S.gardeLive=gardeBuild(rows.slice(h+1),g.map);render()}catch(e){S.gardeLive=null}
+}
+const tel=t=>{const n=String(t||'').replace(/[^0-9+]/g,'');return n?`<a href="tel:${n}">${esc(t)}</a>`:''};
+const GTYPE={SEMAINE:'Semaine',WEEKEND:'Week-end',FERIE:'Jour férié',NOEL_NA:'Noël / Nouvel An'};
+function gardeLine(r){const tp=r.k?(GTYPE[r.k]||r.k):'';return `<div class="mn"><div class="tt">${esc(r.n)}${tp&&r.k!=='SEMAINE'?' '+pill(r.k==='WEEKEND'?'blue':'amber',tp):''}${gardeUs(r)?' '+pill('green','Notre pharmacie'):''}</div><div class="sub">${[r.l,r.a,r.v].filter(Boolean).map(esc).join(' · ')}${r.t?' · '+tel(r.t):''}</div></div>`}
+function gardeCard(){
+  const td=todayStr(),tm=ymd(new Date(Date.now()+DAY));const has=gardeRows().length>0;
+  const a=gardeOn(td),b=gardeOn(tm);const nx=gardeRows().filter(r=>r.d>td&&gardeUs(r)).sort((x,y)=>x.d.localeCompare(y.d))[0];
+  return `<section class="card"><h2>Pharmacie de garde<button class="lk" data-act="go" data-v="garde">Détail</button></h2>${has?
+   `<div class="sub" style="margin-bottom:4px">Aujourd’hui</div>${a.length?`<div class="list">${a.slice(0,3).map(r=>`<div class="item ${gardeUs(r)?'gus':''}">${gardeLine(r)}</div>`).join('')}</div>`:'<div class="empty">Aucune garde enregistrée aujourd’hui.</div>'}
+    ${b.length?`<div class="sub" style="margin:10px 0 4px">Demain</div><div class="list">${b.slice(0,2).map(r=>`<div class="item">${gardeLine(r)}</div>`).join('')}</div>`:''}
+    ${nx?`<div class="sub" style="margin-top:10px">Prochaine garde de notre pharmacie : <b>${fdate(nx.d)}</b></div>`:''}`
+   :'<div class="empty">Tableau des gardes non chargé.'+(canPat?' <button class="btn sm" data-act="gardeOpen">Configurer</button>':'')+'</div>'}</section>`}
+function vGarde(){
+  const td=todayStr(),f=S.f.gd||'avenir';const all=gardeRows();
+  const lim=ymd(new Date(Date.now()+45*DAY));
+  const upc=all.filter(r=>(r.f||r.d)>=td&&r.d<=lim);
+  const us=all.filter(r=>(r.f||r.d)>=td&&gardeUs(r));
+  const hist=all.filter(r=>(r.f||r.d)<td).slice(-40).reverse();
+  const src=S.garde&&S.garde.at?`Données importées le ${fdt(S.garde.at)}${S.gardeLive?' · lues en direct dans Google Sheets':''}`:'';
+  const grp=l=>{const m={};l.forEach(r=>{(m[r.d]=m[r.d]||[]).push(r)});return Object.keys(m).sort().map(d=>`<div class="gday"><div class="gd">${esc(new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long'}))}<small>${fdate(d)}${m[d][0].f?' → '+fdate(m[d][0].f):''}</small></div><div class="list" style="flex:1">${m[d].map(r=>`<div class="item ${gardeUs(r)?'gus':''}">${gardeLine(r)}</div>`).join('')}</div></div>`).join('')};
+  const body=f==='nous'?grp(us):f==='hist'?grp(hist):grp(upc);
+  const ons=gardeOn(td);
+  return `<div class="toolbar"><div class="sub">${esc(src)||'Source : feuille Google « Gardes-Pharma-Fourmies », page « historique ».'}</div>${canPat?`<button class="btn" data-act="gardeOpen">${ico('dl')} ${all.length?'Actualiser / configurer':'Configurer'}</button>`:''}</div>
+   ${ons.length?`<section class="card"><h2>De garde aujourd’hui</h2><div class="list">${ons.map(r=>`<div class="item ${gardeUs(r)?'gus':''}">${gardeLine(r)}</div>`).join('')}</div></section>`:''}
+   ${all.length?`<div class="chips"><button class="chip" aria-pressed="${f==='avenir'}" data-act="gdf" data-k="avenir">À venir (45 jours)</button><button class="chip" aria-pressed="${f==='nous'}" data-act="gdf" data-k="nous">Notre pharmacie (${us.length})</button><button class="chip" aria-pressed="${f==='hist'}" data-act="gdf" data-k="hist">Historique</button></div>
+   <section class="card">${body||'<div class="empty">Aucune garde dans cette catégorie.</div>'}</section>`:`<section class="card"><h2>Tableau des gardes non chargé</h2><div class="sub">Indiquez le lien de la feuille Google « Gardes-Pharma-Fourmies » (partagée en lecture pour « toute personne disposant du lien ») ou importez un export du fichier.</div></section>`}`}
 /* ---------- ruptures à anticiper (top 100 des ventes + liste ANSM) ---------- */
 const norm=t=>String(t==null?'':t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9.,\/ ]+/g,' ').replace(/\s+/g,' ').trim();
 const STOP=new Set('mg ml ui mcg boite cpr cp comprime comprimes gelule gelules sol solution buv buvable inj injectable sachet sachets pellicule pellicules film dispersible orodispersible effervescent pour de du la le les des et en au flacon tube creme gel pommade suspension poudre sirop collyre unidose ampoule amp stylo seringue dose doses adulte adultes enfant enfants nourrisson generique gen biogaran teva sandoz arrow mylan viatris zentiva cristers zydus almus ratiopharm accord evolugen substipharm qualimed alter sanofi opella lab laboratoires maj action requise nouveau'.split(' '));
@@ -666,7 +749,7 @@ async function loadXLSX(){if(window.XLSX)return window.XLSX;await new Promise((o
 async function fileRows(file,text){
   const X=await loadXLSX();let wb;
   if(file&&/\.(xlsx|xls|xlsm)$/i.test(file.name))wb=X.read(await file.arrayBuffer(),{type:'array'});
-  else{let t=text;if(file){const buf=await file.arrayBuffer();try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('windows-1252').decode(buf)}}wb=X.read(t,{type:'string'})}
+  else{let t=text;if(file){const buf=await file.arrayBuffer();try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('windows-1252').decode(buf)}}wb=X.read(t,{type:'string',raw:true})}
   return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
 }
 const toNum=v=>{if(typeof v==='number')return isFinite(v)?v:null;const t=String(v==null?'':v).replace(/[\s ]/g,'').replace(',','.');if(!t)return null;const n=parseFloat(t);return isNaN(n)?null:n};
@@ -679,6 +762,7 @@ function toISO(v){
 }
 const IMPF={
   top:[['n','Produit (désignation)',1,[/designation/,/libelle/,/produit/,/\bnom\b/,/specialite/]],['v','Quantité vendue sur la période',1,[/vendu/,/vente/,/quantite/,/\bqte\b/,/sortie/,/conso/]],['s','Stock actuel (facultatif)',0,[/stock/]],['cip','Code CIP (facultatif)',0,[/cip/,/ean/,/\bcode\b/]]],
+  garde:[['d','Date (début de garde)',1,[/date/,/debut/,/\bdu\b/,/jour/]],['f','Date de fin (facultatif)',0,[/\bfin\b/,/\bau\b/]],['n','Pharmacie',1,[/pharmacie/,/officine/,/\bnom\b/,/titulaire/]],['a','Adresse (facultatif)',0,[/adresse/,/\brue\b/]],['v','Ville (facultatif)',0,[/ville/,/commune/]],['t','Téléphone (facultatif)',0,[/\btel/,/phone/]],['k','Type de garde (facultatif)',0,[/type/]],['l','Libellé (facultatif)',0,[/libelle/,/motif/,/commentaire/]]],
   ansm:[['st','Statut',1,[/statut/]],['sp','Spécialité',1,[/specialite/,/produit/,/libelle/]],['mj','Date de mise à jour',0,[/mise a jour/,/\bmaj\b/,/\bdate\b/]],['rd','Remise à disposition',0,[/remise/,/disponibilite/,/\bfin\b/]]]
 };
 function impMap(){
@@ -686,14 +770,14 @@ function impMap(){
   const used=new Set();
   const guess=f.map(([k,l,req,res])=>{let g=-1;for(const r of res){const i=hdr.findIndex((h,ix)=>!used.has(ix)&&r.test(h));if(i>=0){g=i;break}}if(g>=0)used.add(g);return g});
   const opts=g=>`<option value="-1">— aucune —</option>`+IMP.hdr.map((h,i)=>`<option value="${i}"${i===g?' selected':''}>${i+1} · ${esc(String(h).slice(0,40)||'(sans titre)')}</option>`).join('');
-  modalView(`<h2>${IMP.kind==='top'?'Top 100 des ventes':'Liste ANSM'} · associer les colonnes</h2><div class="sub">${IMP.data.length} lignes lues. Vérifiez que chaque champ correspond à la bonne colonne.</div>
+  modalView(`<h2>${IMP.kind==='top'?'Top 100 des ventes':IMP.kind==='garde'?'Tableau des gardes':'Liste ANSM'} · associer les colonnes</h2><div class="sub">${IMP.data.length} lignes lues. Vérifiez que chaque champ correspond à la bonne colonne.</div>
    ${f.map(([k,l,req],i)=>`<label class="fl">${l}${req?' *':''}<select id="mp_${k}">${opts(guess[i])}</select></label>`).join('')}
    <div class="tblw"><table style="min-width:420px;font-size:12px"><thead><tr>${IMP.hdr.map(h=>`<th>${esc(String(h).slice(0,24))}</th>`).join('')}</tr></thead><tbody>${IMP.data.slice(0,3).map(r=>`<tr>${IMP.hdr.map((h,i)=>`<td>${esc(String(r[i]==null?'':r[i]).slice(0,40))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
    <div class="mfoot"><button class="btn" data-act="close">Annuler</button><button class="btn pri" data-act="impGo">Importer</button></div>`);
 }
 const stOf=t=>{const n=norm(t);return /remise/.test(n)?'remise':/arret/.test(n)?'arret':/tension/.test(n)?'tension':/risque/.test(n)?'risque':/rupture/.test(n)?'rupture':''};
 
-const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,anticiper:vAnticiper,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
+const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,anticiper:vAnticiper,garde:vGarde,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
 function render(){
   if(!ready||!uid)return;
   const ae=document.activeElement;
@@ -702,6 +786,7 @@ function render(){
   const counts={passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0,anticiper:anticip().filter(x=>x.hz==='w1').length};
   $('#nav').innerHTML=Object.keys(VIEWS).map(k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='anticiper'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`).join('');
   $('#ttl').textContent=VIEWS[S.view][0];
+  {const nn=(counts.passation||0)+(counts.conges||0);document.title=(nn?'('+nn+') ':'')+'PharmaManager'}
   $('#bell').innerHTML=ico('bell')+(rem.length?`<span class="b">${rem.length}</span>`:'');
   const me_=nm(uid);$('#sidefoot').innerHTML=`<b>${esc(me_)}</b><span>${ROLES[myRole()]}</span><button class="btn sm" style="margin-top:6px;background:transparent;color:#fff;border-color:#ffffff40;justify-content:center" data-act="lock">${ico('lock')} Verrouiller</button>`;
   $('#opbtn').innerHTML=`<span class="av sm">${esc(ini(me_))}</span><span class="opn">${esc(me_)}</span>${ico('lock')}`;
@@ -791,6 +876,25 @@ const A={
   decideConge(d){if(!canValid())return;const c=S.conges.find(x=>x.id===d.id);W(async()=>{await db.doc('conges/'+d.id).update({statut:d.s,decideBy:uid,decideTs:Date.now()});log('conge',(d.s==='valide'?'a validé':'a refusé')+' la demande de congés de '+nm(c.staff))},d.s==='valide'?'Demande validée et ajoutée au calendrier':'Demande refusée')},
   delConge(d){const c=S.conges.find(x=>x.id===d.id);W(async()=>{await db.doc('conges/'+d.id).delete();log('conge','a supprimé une absence de '+nm(c.staff))},'Supprimé')},
   cv(d){S.f.cv=d.k;render()},
+  notifOn(){try{const r=Notification.requestPermission();(r&&r.then?r:Promise.resolve()).then(()=>{beep();render()})}catch(e){toast('Notifications indisponibles dans cette vue : ouvrez PharmaManager dans le navigateur.','err')}},
+  notifTest(){sysNotify('Notification de test : tout fonctionne.','pm-test');toast('Notification de test envoyée (elle s’affiche quand la fenêtre est en arrière-plan).')},
+  gdf(d){S.f.gd=d.k;render()},
+  gardeOpen(){const g=S.garde||{};modalView(`<h2>Pharmacie de garde</h2>
+   <div class="sub">Source : feuille Google « Gardes-Pharma-Fourmies », page « historique ». Pour une lecture directe, la feuille doit être partagée en lecture pour « toute personne disposant du lien ». La lecture en direct fonctionne depuis la version hébergée ; sinon, utilisez un fichier exporté.</div>
+   <label class="fl">Lien de la feuille Google<input id="gu" value="${esc(g.url||'')}" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
+   <label class="fl">Nom de la page<input id="gt" value="${esc(g.tab||'historique')}"></label>
+   <div class="mfoot" style="justify-content:flex-start"><button class="btn pri" data-act="gardeFetch">Charger depuis Google Sheets</button></div>
+   <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+   <label class="fl">… ou un fichier exporté (.csv, .xlsx)<input type="file" id="gfile" accept=".xlsx,.xls,.csv,.txt"></label>
+   <label class="fl">… ou collez le tableau copié depuis la feuille<textarea id="gpaste" rows="3"></textarea></label>
+   <div class="mfoot"><button class="btn" data-act="close">Annuler</button><button class="btn" data-act="gardeFile">Lire le fichier ou le texte</button></div>`)},
+  async gardeFetch(){const url=$('#gu').value.trim(),tab=$('#gt').value.trim()||'historique';
+    try{const rows=await gardeFetchRows(url,tab);if(rows.length<2){toast('La page semble vide.','err');return}
+      const h=gardeHdrIdx(rows);IMP={kind:'garde',hdr:rows[h].map(String),data:rows.slice(h+1),url,tab};impMap()}
+    catch(e){toast(e.message==='url'?'Lien de feuille invalide.':e.message==='acces'?'La feuille n’est pas partagée en lecture pour « toute personne disposant du lien ».':'Lecture directe impossible depuis cette version (réseau bloqué) : utilisez un fichier exporté.','err')}},
+  async gardeFile(){const f=$('#gfile').files[0],t=$('#gpaste').value.trim();if(!f&&!t){toast('Choisissez un fichier ou collez un tableau.','err');return}
+    try{const rows=(await fileRows(f,t)).filter(r=>r.filter(c=>String(c).trim()!=='').length>=2);if(rows.length<2){toast('Fichier vide ou illisible.','err');return}
+      const h=gardeHdrIdx(rows);IMP={kind:'garde',hdr:rows[h].map(String),data:rows.slice(h+1)};impMap()}catch(e){toast('Lecture impossible : vérifiez le format.','err')}},
   antf(d){S.f.ant=d.k;render()},
   impOpen(d){modalView(`<h2>${d.k==='top'?'Importer le top 100 des ventes':'Importer la liste ANSM'}</h2>
    <div class="sub">${d.k==='top'?'Fichier Excel ou CSV exporté de votre logiciel : une ligne par produit, avec le nom, la quantité vendue et, si possible, le stock.':'Fichier Excel obtenu avec le bouton « Exporter » de la page ANSM Disponibilité des médicaments.'}</div>
@@ -808,6 +912,10 @@ const A={
   impGo(){
     const f=IMPF[IMP.kind];const g={};for(const [k,l,req] of f){g[k]=+$('#mp_'+k).value;if(req&&g[k]<0){toast('Choisissez la colonne « '+l+' ».','err');return}}
     const I=IMP;closeModal();
+    if(I.kind==='garde'){W(async()=>{
+      const rows=gardeBuild(I.data,g);if(!rows.length){toast('Aucune garde exploitable : vérifiez les colonnes Date et Pharmacie.','err');return}
+      const old=S.garde||{};await db.doc('config/garde').set({url:I.url||old.url||'',tab:I.tab||old.tab||'historique',map:I.url?g:(old.map||null),rows,at:Date.now(),by:uid});
+      S.gardeLive=null;gliveAt=0;log('garde','a chargé le tableau des gardes ('+rows.length+' lignes)')},'Tableau des gardes enregistré');return}
     W(async()=>{
       if(I.kind==='top'){
         let rows=I.data.map(r=>({n:String(r[g.n]||'').trim(),v:toNum(r[g.v]),s:g.s>=0?toNum(r[g.s]):null,cip:g.cip>=0?String(r[g.cip]||'').trim():''})).filter(x=>x.n&&x.v!=null&&x.v>=0);
@@ -854,7 +962,7 @@ const A={
   changePin(){const st=S.staff[uid];if(!st)return;modalForm('Changer mon code',[{n:'cur',l:'Code actuel',t:'password',pat:'\\d{4,6}',req:1},...PINF],{},async v=>{
     if(await hashPin(v.cur,st.salt)!==st.hash){toast('Le code actuel est incorrect.','err');return}
     W(async()=>{const salt=newSalt();await db.doc('staff/'+uid).update({salt,hash:await hashPin(v.pin,salt),n:v.pin.length});log('staff','a changé son code')},'Code modifié')},{validate:pinVal,ok:'Changer le code'})},
-  editOff(){modalForm('Officine',[{n:'nom',l:'Nom de l’officine',req:1},{n:'ville',l:'Ville'},{n:'verrou',l:'Verrouillage automatique après (minutes, 0 = jamais)',t:'number',req:1}],{nom:S.cfgO.nom||'',ville:S.cfgO.ville||'',verrou:S.cfgO.verrou==null?5:S.cfgO.verrou},v=>W(async()=>{await db.doc('config/officine').set({nom:v.nom,ville:v.ville,verrou:Math.max(0,Math.min(60,v.verrou))});log('cfg','a modifié les paramètres de l’officine')},'Paramètres enregistrés'))},
+  editOff(){modalForm('Officine',[{n:'nom',l:'Nom de l’officine',req:1},{n:'ville',l:'Ville'},{n:'gardeNom',l:'Mot repérant notre pharmacie dans le tableau des gardes (ex. Jagielski)'},{n:'verrou',l:'Verrouillage automatique après (minutes, 0 = jamais)',t:'number',req:1}],{nom:S.cfgO.nom||'',ville:S.cfgO.ville||'',gardeNom:S.cfgO.gardeNom==null?'Jagielski':S.cfgO.gardeNom,verrou:S.cfgO.verrou==null?5:S.cfgO.verrou},v=>W(async()=>{await db.doc('config/officine').set({nom:v.nom,ville:v.ville,gardeNom:v.gardeNom||'',verrou:Math.max(0,Math.min(60,v.verrou))});log('cfg','a modifié les paramètres de l’officine')},'Paramètres enregistrés'))},
   exportCmd(){const st=k=>CMDS[k]?CMDS[k][0]:k;dlFile('commandes-'+todayStr()+'.csv',csv([['Produit','CIP','Grossiste','Quantité','Statut','Date de commande','Retour estimé','Alternative','Urgent','Saisi par','Date de saisie','Note']].concat(S.cmd.map(c=>[c.produit,c.cip,c.grossiste,c.qte,st(c.statut),c.dateCommande,c.retour,c.alternative,c.urgent?'oui':'non',nm(c.auteur),new Date(c.ts).toLocaleString('fr-FR'),c.note]))))},
   exportTemp(){dlFile('releves-temperatures-'+todayStr()+'.csv',csv([['Date','Appareil','Température interne (°C)','Température affichage (°C)','Collaborateur','Anomalie','Mesure corrective','Commentaire']].concat(S.temp.map(t=>[new Date(t.ts).toLocaleString('fr-FR'),t.appareil,String(t.valeur).replace('.',','),t.affichage!=null?String(t.affichage).replace('.',','):'',nm(t.auteur),t.anomalie?(t.traitee?'oui, traitée':'oui'):'non',t.mesure,t.comment]))))},
   exportAudit(){dlFile('journal-actions-'+todayStr()+'.csv',csv([['Date','Collaborateur','Action']].concat(S.audit.map(a=>[new Date(a.ts).toLocaleString('fr-FR'),nm(a.uid),a.txt]))))},
@@ -944,7 +1052,7 @@ async function boot(){
   const me=await user.me();pid=me.id;platAdmin=await user.canEdit();canW=(await user.can('data.write'))!==false;
   if(!pid){$('#lock').innerHTML='<div class="lockbox"><div style="font:800 20px var(--head)">PharmaManager</div><p>Connectez-vous avec votre compte pour accéder à l’application.</p></div>';return}
   setTimeout(()=>{if(!S.loaded.pass){$('#synctx').textContent='Données difficiles à joindre…'}},10000);
-  sub('pass',db.collection('passations').orderBy('ts','desc').limit(300),()=>{S.passAll=S.pass;S.pass=filterPass(S.passAll)},p=>{if(p.auteur===uid)return;if(p.dest){if(p.dest===uid)toast('Message de '+nm(p.auteur)+' pour vous : '+p.titre,'urg')}else if(S.prefs.passation)toast((p.urgent?'Info urgente : ':'Nouvelle info : ')+p.titre,p.urgent?'urg':'')});
+  sub('pass',db.collection('passations').orderBy('ts','desc').limit(300),()=>{S.passAll=S.pass;S.pass=filterPass(S.passAll)},p=>{if(p.auteur===uid)return;if(p.dest){if(p.dest===uid)toast('Message de '+nm(p.auteur)+' pour vous : '+p.titre,'urg')}else if(S.prefs.passation){const tx=(p.urgent?'Info urgente : ':'Nouvelle info : ')+p.titre+' ('+nm(p.auteur)+')';toast(tx,p.urgent?'urg':'');if(!p.urgent)sysNotify(tx)}});
   sub('cmd',db.collection('commandes').orderBy('ts','desc').limit(600),null,c=>{if(c.auteur!==uid&&c.urgent&&S.prefs.rupture)toast('Commande urgente : '+c.produit,'urg')});
   sub('tach',db.collection('taches').limit(1000));
   sub('tj',db.collection('taches_jour').orderBy('date','desc').limit(300));
@@ -956,6 +1064,7 @@ async function boot(){
   sub('staff',db.collection('staff'),s=>{S.staff={};s.docs.forEach(d=>S.staff[d.id]=d.data())});
   subObj('cfgO',db.doc('config/officine'),d=>{S.cfgO=d||{};startIdle()});
   subObj('cfgT',db.doc('config/taches'),d=>{S.cfgT=(d&&d.items)||[]});
+  subObj('garde',db.doc('config/garde'),d=>{S.garde=d;gardeLiveRefresh()});
   subObj('top',db.doc('anticipation/top100'),d=>{S.top=d});
   subObj('ansmMeta',db.doc('anticipation/ansm_meta'),d=>{S.ansmMeta=d});
   subObj('excl',db.doc('anticipation/exclus'),d=>{S.excl=(d&&d.keys)||[]});
