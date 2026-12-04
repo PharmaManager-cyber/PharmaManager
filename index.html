@@ -10,7 +10,8 @@
 <script src="firebase-shim.js"></script>
 <title>PharmaManager</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b2545'/%3E%3Cpath fill='%231f9d6b' d='M25 10h14v15h15v14H39v15H25V39H10V25h15z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M18 32h8l3-6 5 12 3-6h9'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Mise en page : menu latéral marine à gauche, contenu en cartes à droite ; passe en barre horizontale sur mobile. */
 :root{
@@ -297,12 +298,12 @@ function sub(key,q,map,onAdd){
     S[key]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
     if(map)map(snap);
     if(was&&onAdd)snap.docChanges().forEach(c=>{if(c.type==='added')onAdd(Object.assign({id:c.doc.id},c.doc.data()))});
-    if(!snap.metadata.fromCache){S.loaded[key]=true;setSync(true)}
+    if(!snap.metadata.fromCache||snap.size>0){S.loaded[key]=true;setSync(!snap.metadata.fromCache||snap.size>0)}
     after();
   },e=>{console.error(key,e);setSync(false,e&&e.code)});
 }
 function setSync(ok,code){$('#syncdot').className='dot'+(ok?'':' off');$('#synctx').textContent=ok?'Synchronisé en direct':(code==='revoked'?'Accès retiré':'Hors ligne')}
-function subObj(key,ref,apply){ref.onSnapshot(s=>{apply(s.exists?s.data():null);if(!s.metadata.fromCache)S.loaded[key]=true;after()},e=>console.error(key,e))}
+function subObj(key,ref,apply){ref.onSnapshot(s=>{apply(s.exists?s.data():null);if(!s.metadata.fromCache||s.exists)S.loaded[key]=true;after()},e=>console.error(key,e))}
 
 let raf=0,namesKey='';
 function after(){ensureMonth();ensureDay();if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(uid)render();else{const sg=JSON.stringify([S.loaded.staff,staffIds(),S.cfgO.nom]);if(sg!==LK.sig){LK.sig=sg;renderLock()}}})}

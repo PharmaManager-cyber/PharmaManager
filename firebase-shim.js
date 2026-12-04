@@ -24,11 +24,15 @@
   if(demo){document.addEventListener('DOMContentLoaded',()=>overlay('<div style="font:800 20px Manrope,sans-serif">Configuration requise</div><p style="font-size:14px;line-height:1.5">Renseignez le fichier <b>firebase-config.js</b> (voir le README) puis rechargez la page.</p>'))}
   else{
     firebase.initializeApp(C.firebase);auth=firebase.auth();fs=firebase.firestore();
+    // Connexion conservée sur l'appareil : l'e-mail n'est demandé qu'une seule fois par poste.
+    auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
+    // Copie locale des données : les ouvertures suivantes sont quasi instantanées.
+    fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
     auth.onAuthStateChanged(async u=>{cur=u;
       if(!u){if(document.body)loginForm();else document.addEventListener('DOMContentLoaded',()=>loginForm());return}
       const o=document.getElementById('fbauth');if(o)o.remove();
-      if(isAdmin()&&window.PM_SEED){for(const [p,v] of Object.entries(window.PM_SEED)){try{const r=fs.doc(p);if(!(await r.get()).exists)await r.set(v)}catch(e){console.warn('seed',p,e)}}}
-      resolveMe({id:u.uid})});
+      resolveMe({id:u.uid});
+      if(isAdmin()&&window.PM_SEED&&!localStorage.getItem('pm_seeded')){(async()=>{for(const [p,v] of Object.entries(window.PM_SEED)){try{const r=fs.doc(p);if(!(await r.get()).exists)await r.set(v)}catch(e){console.warn('seed',p,e)}}try{localStorage.setItem('pm_seeded','1')}catch(e){}})()}});
   }
   const user={
     me:()=>mePromise,
