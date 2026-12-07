@@ -187,6 +187,10 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
 .pz:focus-visible{outline:3px solid var(--navy);outline-offset:-3px}
 .mtask{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;font:inherit;color:inherit}
 .mtask:last-child{border-bottom:0}.mtask input{width:22px;height:22px;flex:none;accent-color:var(--green)}.mtask .mt{flex:1}.mtask.dn .mt{text-decoration:line-through;color:var(--muted)}
+.planw{overflow-x:auto;border:2px solid var(--line);border-radius:14px;background:var(--card)}.plansvg{display:block;width:100%;min-width:820px;height:auto;font-family:var(--font)}
+.plansvg .zg{cursor:pointer;outline:none}.plansvg .zs{stroke-linecap:butt;transition:stroke .15s}.plansvg .zs.none{stroke:var(--red)}.plansvg .zs.ok{stroke:var(--green)}.plansvg .zs.na{stroke:var(--line)}
+.plansvg .zt{font-size:15px;font-weight:600;fill:var(--ink)}.plansvg .zg.ok .zt{fill:var(--green);font-weight:800}.plansvg .zg:hover .zs,.plansvg .zg:focus-visible .zs{filter:brightness(.88)}.plansvg .zg:focus-visible .zt{text-decoration:underline}
+.plansvg .dk{fill:none;stroke:var(--line);stroke-width:2}.plansvg .dk.f{fill:var(--bg)}.plansvg .zh{stroke:transparent;stroke-linecap:butt}.plegend{display:flex;gap:14px;align-items:center;margin:10px 2px 0;font-size:13px}.plegend i{display:inline-block;width:22px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
 </style>
 
 <div class="shell">
@@ -2400,22 +2404,22 @@ function vBiofrance(){
    <div class="sub">Le formulaire ne s’affiche pas ? Utilisez le bouton « Ouvrir le bon de commande ».</div>`
    :`<section class="card"><h2>Bon de commande Biofrance Synlab</h2><div class="sub" style="margin-bottom:10px">Le formulaire s’ouvre dans un nouvel onglet.</div><a class="btn pri" href="${BIOF_URL}" target="_blank" rel="noopener">${ico('flask')} Ouvrir le bon de commande</a></section>`}`}
 /* ---------- plan de la pharmacie : ménage et tâches par zone ---------- */
-const GW=100,GH=70;
+const T_=(t,f)=>({t,f:f||'fixe'});
 const FQ={fixe:'Sans remise à zéro',jour:'Chaque jour',sem:'Chaque semaine',mois:'Chaque mois'};
-const T_=(t,f)=>({t,f:f||'jour'});
-const Z_=(id,nom,x,y,w,h,f)=>({id,nom,x,y,w,h,taches:[T_('Ménage / rangement fait',f||'fixe')]});
-const LAY0=[
- Z_('mam','mam',5.3,12.3,10.6,5.7),Z_('lait','lait',5.3,18,10.6,4.3),Z_('bebe','Bébé',5.3,22.3,10.6,6),Z_('klorane','Klorane',5.3,28.3,10.6,3.6),
- Z_('cplali','Cpl ali',5.3,31.9,10.6,6.9),Z_('he','HE',5.3,38.8,10.6,4.1),Z_('mkl','MKL',5.3,42.9,10.6,3.5),Z_('pileje','pileje',5.3,46.4,10.6,5),
- Z_('sid','Sid',7,52.6,8.5,3.8),Z_('boiron','boiron',11.8,56.5,8.5,3.8),Z_('veto','veto',14,60.4,8.5,3.8),Z_('soin1b','1er soin',17.5,64.3,8,3.8),
- Z_('vitamines','Vitamines',26.2,62.4,7.5,5),Z_('rhume','rhume',33.7,62.4,14,5),Z_('douleurs','douleurs',47.7,62.4,28.4,5),Z_('digestion','digestion',78,57,13,6.5),
- Z_('dispmed','Disp med',58,4.5,7.5,7),Z_('couches','couches',66.5,9.5,10.2,5),Z_('fresubin','fresubin',76.7,9.5,8,5),
- Z_('bioderma','Bioderma / uriage',85.5,11.3,9.8,12.1),Z_('giphar','giphar',85.5,23.4,9.8,8.8),Z_('avene','avene',85.5,32.2,9.8,5.7),Z_('rosee','La rosée',85.5,37.9,9.8,5.5),Z_('avril','avril',85.5,43.4,9.8,4.7),
- Z_('i1promo','promo',17,11.2,15,4),Z_('i1soin','1er soin',17,15.2,6,12.2),Z_('i1dent','dentaires',26.2,15.2,5.8,12.2),Z_('i1ouate','ouate',17,27.4,15,4),
- Z_('i2promo','promo',32.5,11.2,12,4),Z_('i2soins','Soins int',38.7,15.2,6.2,12.6),
- Z_('i3saisons','saisons',17,35.2,28.5,4.5),Z_('i3cout','coutellerie',17,39.7,6.2,6.6),Z_('i3promo','promo',40,39.7,5.5,6.6),Z_('i3sansordo','Sans ordo',17,46.3,28.5,4)];
-const DECO=[{x:21.3,y:13.7,w:5.9,h:14.8},{x:32.5,y:13.7,w:6,h:14.1},{x:23.2,y:39.7,w:16.9,h:6.6}];
-const layZones=()=>(S.lay&&S.lay.zones&&S.lay.v===2&&S.lay.zones)||LAY0;
+const ZL=(id,nom,x1,y1,x2,y2,w,tx,ty,an,lines)=>({id,nom,x1,y1,x2,y2,w,tx,ty,an,lines,taches:[T_('Ménage / rangement fait','fixe')]});
+const LAY0=[];
+(()=>{const L=LAY0;
+ const lb=[140,204,253,321,362,440,486,526,583];[['mam','mam'],['lait','lait'],['bebe','Bébé'],['klorane','Klorane'],['cplali','Cpl ali'],['he','HE'],['mkl','MKL'],['pileje','pileje']].forEach(([id,n],i)=>{const y1=lb[i]+2,y2=lb[i+1]-2;L.push(ZL(id,n,160,y1,160,y2,24,134,(y1+y2)/2+5,'end'))});
+ [['sid','Sid',158,593,190,632,136,624,'end'],['boiron','boiron',192,634,218,666,198,664,'end'],['veto','veto',220,668,240,692,214,698,'end'],['soin1b','1er soin',242,694,258,714,236,742,'middle']].forEach(a=>L.push(ZL(a[0],a[1],a[2],a[3],a[4],a[5],18,a[6],a[7],a[8])));
+ L.push(ZL('vitamines','Vitamines',298,716,378,716,16,337,748,'middle'),ZL('rhume','rhume',382,716,536,716,16,459,748,'middle'),ZL('douleurs','douleurs',540,716,858,716,16,699,748,'middle'),ZL('digestion','digestion',880,712,1022,634,18,985,728,'middle'));
+ L.push(ZL('dispmed','Disp med',728,57,728,125,16,712,96,'end'),ZL('couches','couches',752,132,863,132,16,807,160,'middle'),ZL('fresubin','fresubin',867,132,965,132,16,916,160,'middle'));
+ const rb=[128,265,365,430,492,545];[['bioderma','Bioderma / uriage'],['giphar','giphar'],['avene','avene'],['rosee','La rosée'],['avril','avril']].forEach(([id,n],i)=>{const y1=rb[i]+2,y2=rb[i+1]-2;L.push(ZL(id,n,1039,y1,1039,y2,22,1022,(y1+y2)/2+5,'end',id==='bioderma'?['Bioderma','uriage']:null))});
+ L.push(ZL('i1promo','promo',240,155,307,155,12,273,142,'middle'),ZL('i1soin','1er soin',240,157,240,321,12,224,242,'end'),ZL('i1dent','dentaires',307,157,307,321,12,316,228,'start'),ZL('i1ouate','ouate',240,323,307,323,12,273,350,'middle'));
+ L.push(ZL('i2promo','promo',366,155,436,155,12,401,142,'middle'),ZL('i2soins','Soins int',436,157,436,313,12,447,236,'start'));
+ L.push(ZL('i3saisons','saisons',262,450,452,450,12,357,438,'middle'),ZL('i3cout','coutellerie',262,452,262,523,12,247,484,'end'),ZL('i3promo','promo',452,452,452,523,12,464,492,'start'),ZL('i3sansordo','Sans ordo',262,525,452,525,12,357,552,'middle'));
+})();
+const DECO=[['r',240,155,67,168],['r',366,155,70,160],['r',262,450,190,75],['l',620,355,618,395],['l',637,333,658,313],['l',455,614,505,614],['l',587,615,664,615]];
+const layZones=()=>{const o=S.lay&&S.lay.v===3&&S.lay.ov;return o?LAY0.map(z=>o[z.id]?Object.assign({},z,{nom:o[z.id].nom||z.nom,taches:o[z.id].taches&&o[z.id].taches.length?o[z.id].taches:z.taches}):z):LAY0};
 const tId=t=>norm(t.t).replace(/[^a-z0-9]/g,'').slice(0,28)+'-'+t.f;
 const pkey=f=>f==='fixe'?'fixe':f==='jour'?todayStr():f==='sem'?weekStart(todayStr()):todayStr().slice(0,7);
 const pfId=(z,t)=>pkey(t.f)+'_'+z.id+'_'+tId(t);
@@ -2430,18 +2434,22 @@ function menageCard(){
    <div style="display:flex;justify-content:space-between"><b>${d} / ${n} zones faites</b><span class="sub">${pct} %</span></div><div class="bar"><i style="width:${pct}%"></i></div></section>`}
 function vMenage(){
   const zs=layZones();
-  return `<div class="toolbar"><div class="sub">Touchez une zone quand elle est faite (touchez à nouveau pour décocher). Vert : fait · rouge : à faire. Une zone reste cochée tant que vous ne la décochez pas.</div>${isAdmin?`<button class="btn" data-act="layEdit">${ico('plus')} Modifier le plan</button>`:''}</div>
-   <div class="plan" role="group" aria-label="Plan de la pharmacie">${DECO.map(r=>`<i class="pdeco" style="left:${r.x/GW*100}%;top:${r.y/GH*100}%;width:${r.w/GW*100}%;height:${r.h/GH*100}%"></i>`).join('')}${zs.map(z=>{const st=zStat(z);const one=z.taches.length===1;const r=one?tDone(z,z.taches[0]):null;const sm=z.h<6.5||z.w<12;const lab=st.n?(one?(r?'✓'+(sm?'':' '+shortWho(r)):''):(st.d===st.n?'✓ ':'')+st.d+' / '+st.n):'—';return `<button class="pz ${st.cls}${sm?' sm':''}" style="left:${z.x/GW*100}%;top:${z.y/GH*100}%;width:${z.w/GW*100}%;height:${z.h/GH*100}%" data-act="zoneOpen" data-z="${esc(z.id)}" aria-label="${esc(z.nom)} : ${st.d===st.n&&st.n?'fait':'à faire'}"><b>${esc(z.nom)}</b><span>${esc(lab)}</span></button>`}).join('')}</div>`}
+  const g=zs.map(z=>{const st=zStat(z);const one=z.taches.length===1;const r=one?tDone(z,z.taches[0]):null;const cls=st.cls==='part'?'none':st.cls;
+   const tl=(z.lines||[z.nom]).map((t,i)=>`<tspan x="${z.tx}" dy="${i?17:0}">${i===(z.lines?z.lines.length-1:0)&&cls==='ok'?'✓ ':''}${esc(t)}</tspan>`).join('');
+   return `<g class="zg ${cls}" data-act="zoneOpen" data-z="${esc(z.id)}" role="button" tabindex="0" aria-label="${esc(z.nom)} : ${cls==='ok'?'fait':'à faire'}"><title>${esc(z.nom)}${r?' — fait par '+esc(shortWho(r)):''}</title><line class="zh" x1="${z.x1}" y1="${z.y1}" x2="${z.x2}" y2="${z.y2}" stroke-width="${z.w+16}"/><line class="zs ${cls}" x1="${z.x1}" y1="${z.y1}" x2="${z.x2}" y2="${z.y2}" stroke-width="${z.w}"/><text class="zt" x="${z.tx}" y="${z.ty}" text-anchor="${z.an}">${tl}</text></g>`}).join('');
+  const dk=DECO.map(d=>d[0]==='r'?`<rect class="dk f" x="${d[1]}" y="${d[2]}" width="${d[3]}" height="${d[4]}" rx="3"/>`:`<line class="dk" x1="${d[1]}" y1="${d[2]}" x2="${d[3]}" y2="${d[4]}" stroke-dasharray="6 5"/>`).join('');
+  return `<div class="toolbar"><div class="sub">Touchez un meuble quand il est fait (touchez à nouveau pour décocher). Il reste coché tant que vous ne le décochez pas.</div>${isAdmin?`<button class="btn" data-act="layEdit">${ico('plus')} Modifier les noms</button>`:''}</div>
+   <div class="planw"><svg class="plansvg" viewBox="40 30 1060 760" role="group" aria-label="Plan de la pharmacie"><rect x="46" y="36" width="1048" height="748" rx="16" fill="none" stroke="var(--line)" stroke-width="3"/>${dk}${g}</svg></div>
+   <div class="plegend"><span><i style="background:var(--red)"></i>À faire</span><span><i style="background:var(--green)"></i>Fait</span></div>`}
 function zoneModal(id){
   const z=layZones().find(x=>x.id===id);if(!z)return;
   modalView(`<h2>${esc(z.nom)}</h2>${z.taches.length?Object.keys(FQ).map(f=>{const l=z.taches.filter(t=>t.f===f);return l.length?`<div class="sub" style="margin:10px 0 2px"><b>${FQ[f]}</b></div>${l.map(t=>{const r=tDone(z,t);return `<button class="mtask ${r?'dn':''}" data-act="pfTog" data-z="${esc(z.id)}" data-t="${esc(tId(t))}" data-m="1"><input type="checkbox" tabindex="-1" aria-hidden="true" ${r?'checked':''}><span class="mt">${esc(t.t)}${r?`<span class="sub"> · ${esc(nm(r.by))}, ${esc(new Date(r.ts).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</span>`:''}</span></button>`}).join('')}`:''}).join(''):'<div class="empty">Aucune tâche dans cette zone.</div>'}
    <div class="mfoot"><button class="btn pri" data-act="close">Fermer</button></div>`)}
 const tasksText=z=>z.taches.map(t=>t.t+' ; '+({fixe:'fixe',jour:'jour',sem:'semaine',mois:'mois'}[t.f])).join('\n');
-function parseTasks(txt){return String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/\s*[;|]\s*/);const f=/fixe/i.test(p[1]||'')?'fixe':/sem/i.test(p[1]||'')?'sem':/mois|mens/i.test(p[1]||'')?'mois':'jour';return T_(p[0].slice(0,90),f)})}
-function zoneForm(z,i){
-  modalForm(i==null?'Nouvelle zone':'Zone : '+z.nom,[{n:'nom',l:'Nom de la zone',req:1},{row:[{n:'x',l:'Position gauche (0 à 99)',t:'number',req:1},{n:'y',l:'Position haut (0 à 69)',t:'number',req:1}]},{row:[{n:'w',l:'Largeur',t:'number',req:1},{n:'h',l:'Hauteur',t:'number',req:1}]},{n:'taches',l:'Tâches (une par ligne : libellé ; fixe, jour, semaine ou mois)',t:'area',r:6}],{nom:z.nom,x:z.x,y:z.y,w:z.w,h:z.h,taches:tasksText(z)},v=>W(async()=>{
-    const cl=(n,a,b)=>Math.max(a,Math.min(b,Math.round((+n||a)*10)/10));const x=cl(v.x,0,GW-1),y=cl(v.y,0,GH-1);const nz={id:z.id,nom:v.nom.trim(),x,y,w:cl(v.w,1,GW-x),h:cl(v.h,1,GH-y),taches:parseTasks(v.taches)};
-    const zs=layZones().slice();if(i==null)zs.push(nz);else zs[i]=nz;await db.doc('config/layout').set({v:2,zones:zs});log('cfg','a modifié le plan de la pharmacie (zone « '+nz.nom+' »)')},'Plan enregistré'),{intro:'Le plan mesure 100 de large sur 70 de haut ; les positions sont exprimées dans cette échelle.'})}
+function parseTasks(txt){return String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/\s*[;|]\s*/);const f=/fixe/i.test(p[1]||'')?'fixe':/sem/i.test(p[1]||'')?'sem':/mois|mens/i.test(p[1]||'')?'mois':/jour|quot/i.test(p[1]||'')?'jour':'fixe';return T_(p[0].slice(0,90),f)})}
+function zoneForm(z){
+  modalForm('Meuble : '+z.nom,[{n:'nom',l:'Nom affiché',req:1},{n:'taches',l:'Tâches (une par ligne : libellé ; fixe, jour, semaine ou mois)',t:'area',r:5}],{nom:z.nom,taches:tasksText(z)},v=>W(async()=>{
+    const ov=Object.assign({},(S.lay&&S.lay.v===3&&S.lay.ov)||{});ov[z.id]={nom:v.nom.trim(),taches:parseTasks(v.taches)};await db.doc('config/layout').set({v:3,ov});log('cfg','a modifié le plan de la pharmacie (« '+v.nom.trim()+' »)')},'Plan enregistré'),{intro:'« fixe » = reste coché jusqu’à ce qu’on le décoche. Avec plusieurs tâches, une fenêtre de cases s’ouvre au toucher.'})}
 /* ---------- ruptures à anticiper (top 100 des ventes + liste ANSM) ---------- */
 const norm=t=>String(t==null?'':t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9.,\/ ]+/g,' ').replace(/\s+/g,' ').trim();
 const STOP=new Set('mg ml ui mcg boite cpr cp comprime comprimes gelule gelules sol solution buv buvable inj injectable sachet sachets pellicule pellicules film dispersible orodispersible effervescent pour de du la le les des et en au flacon tube creme gel pommade suspension poudre sirop collyre unidose ampoule amp stylo seringue dose doses adulte adultes enfant enfants nourrisson generique gen biogaran teva sandoz arrow mylan viatris zentiva cristers zydus almus ratiopharm accord evolugen substipharm qualimed alter sanofi opella lab laboratoires maj action requise nouveau'.split(' '));
@@ -2678,10 +2686,9 @@ const A={
     render();if(d.m)zoneModal(z.id);
     const r=ex?db.doc('plan_faits/'+id).delete():db.doc('plan_faits/'+id).set({z:z.id,t:tId(t),by:uid,ts:Date.now()});
     Promise.resolve(r).then(()=>log('menage',(ex?'a décoché':'a coché')+' « '+t.t+' » ('+z.nom+')')).catch(e=>{console.error(e);toast('Enregistrement impossible.','err')})},
-  layEdit(){if(!isAdmin)return;const zs=layZones();modalView(`<h2>Modifier le plan</h2><div class="list">${zs.map((z,i)=>`<div class="item"><div class="mn"><div class="tt">${esc(z.nom)}</div><div class="sub">${z.taches.length} tâche${z.taches.length>1?'s':''}</div></div><button class="btn sm" data-act="layZone" data-i="${i}">Modifier</button><button class="btn sm danger" data-act="layDel" data-i="${i}" aria-label="Supprimer">${ico('trash')}</button></div>`).join('')}</div>
-    <div class="mfoot"><button class="btn" data-act="layZone" data-i="-1">${ico('plus')} Ajouter une zone</button><button class="btn pri" data-act="close">Fermer</button></div>`)},
-  layZone(d){if(!isAdmin)return;const i=+d.i;if(i<0)zoneForm({id:'z'+Date.now().toString(36),nom:'',x:40,y:20,w:10,h:5,taches:[T_('Ménage / rangement fait','fixe')]},null);else zoneForm(layZones()[i],i)},
-  layDel(d){if(!isAdmin)return;const zs=layZones().filter((_,k)=>k!==+d.i);W(async()=>{await db.doc('config/layout').set({v:2,zones:zs});log('cfg','a supprimé une zone du plan')},'Zone supprimée')},
+  layEdit(){if(!isAdmin)return;const zs=layZones();modalView(`<h2>Modifier les noms</h2><div class="list">${zs.map((z,i)=>`<div class="item"><div class="mn"><div class="tt">${esc(z.nom)}</div><div class="sub">${z.taches.length} tâche${z.taches.length>1?'s':''}</div></div><button class="btn sm" data-act="layZone" data-i="${i}">Modifier</button></div>`).join('')}</div>
+    <div class="mfoot"><button class="btn pri" data-act="close">Fermer</button></div>`)},
+  layZone(d){if(!isAdmin)return;zoneForm(layZones()[+d.i])},
   antf(d){S.f.ant=d.k;render()},
   impOpen(d){modalView(`<h2>${d.k==='top'?'Importer le top 100 des ventes':'Importer la liste ANSM'}</h2>
    <div class="sub">${d.k==='top'?'Fichier Excel ou CSV exporté de votre logiciel : une ligne par produit, avec le nom, la quantité vendue et, si possible, le stock.':'Fichier Excel obtenu avec le bouton « Exporter » de la page ANSM Disponibilité des médicaments.'}</div>
