@@ -179,8 +179,14 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
 .plt td,.plt th{text-align:center;padding:8px 6px;border:1px solid var(--line);font-size:13px;vertical-align:middle}
 .plt th.nm,.plt td.nm{text-align:left;white-space:nowrap}.plt td.off{background:var(--bg);color:var(--muted)}.plt td.ecole{background:var(--blue-bg);color:var(--blue);font-weight:600}
 .plt td.conge{background:var(--amber-bg);color:var(--amber);font-weight:600}.plt td.ferie{background:var(--red-bg);color:var(--red);font-weight:600}.plt td.ailleurs{background:#efe9fb;color:#5b3fa0;font-weight:600}.plt td.work{font-weight:600}.plt th.tdy{box-shadow:inset 0 -3px 0 var(--green)}
+.plan{position:relative;width:100%;aspect-ratio:12/8;background:var(--bg);border:2px solid var(--line);border-radius:14px;overflow:hidden}
+.pz{position:absolute;box-sizing:border-box;border:2px solid #fff;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;cursor:pointer;font-family:var(--font);background:var(--card);color:var(--ink);overflow:hidden}
+.pz b{font-size:clamp(10px,1.5vw,15px);line-height:1.15}.pz span{font-size:clamp(10px,1.3vw,13px);font-weight:700}
+.pz.ok{background:var(--green-bg);color:var(--green);border-color:var(--green)}.pz.part{background:var(--amber-bg);color:var(--amber)}.pz.none{background:var(--red-bg);color:var(--red)}.pz.na{background:var(--bg);color:var(--muted);border-color:var(--line)}
+.pz:focus-visible{outline:3px solid var(--navy);outline-offset:-3px}
+.mtask{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;font:inherit;color:inherit}
+.mtask:last-child{border-bottom:0}.mtask input{width:22px;height:22px;flex:none;accent-color:var(--green)}.mtask .mt{flex:1}.mtask.dn .mt{text-decoration:line-through;color:var(--muted)}
 </style>
-</head><body>
 
 <div class="shell">
   <aside class="side">
@@ -1834,7 +1840,7 @@ var qrcode = function() {
 /* ---------- utilitaires ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={flask:'M9 3h6 M10 3v6L5 19a1.5 1.5 0 0 0 1.4 2h11.2a1.5 1.5 0 0 0 1.4-2L14 9V3 M7.5 15h9',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+const P={map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',flask:'M9 3h6 M10 3v6L5 19a1.5 1.5 0 0 0 1.4 2h11.2a1.5 1.5 0 0 0 1.4-2L14 9V3 M7.5 15h9',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
  book:'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z',
  pkg:'M21 8 12 3 3 8v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8',
  list:'M9 6h11 M9 12h11 M9 18h11 M3.5 6l1.5 1.5L7.5 5 M3.5 12l1.5 1.5 2.5-2.5 M3.5 18l1.5 1.5 2.5-2.5',
@@ -1870,14 +1876,14 @@ const CTYPES=['Congés payés','Récupération','Sans solde','Absence autre'];
 const pill=(c,t)=>`<span class="pill p-${c}">${esc(t)}</span>`;
 
 /* ---------- état ---------- */
-const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
+const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,lay:null,pf:[],plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
   prefs:{passation:true,rupture:true,deadline:true,done:true,mensuel:true,temp:true,lastSeen:0},
   names:{},staff:{},cfgO:{},loaded:{},f:{pass:'open',cmd:'actif',pat:'open',mois:monthKey(),cat:'all',q:''}};
 let db,user,dl,uid=null,pid=null,isAdmin=false,canPat=false,platAdmin=false,canW=true,ready=false;
-const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],commandes:['Commandes & ruptures','pkg'],biofrance:['Bon de commande Biofrance Synlab','flask'],
+const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],commandes:['Commandes & ruptures','pkg'],biofrance:['Bon de commande Biofrance Synlab','flask'],menage:['Plan de la pharmacie','map'],
  taches:['Tâches mensuelles et trimestrielles','list'],temperatures:['Températures','thermo'],patients:['Informations patients','user'],
  documents:['Documents & procédures','folder'],conges:['Congés & absences','cal'],planning:['Planning de l’équipe','clock'],garde:['Pharmacie de garde','shield'],equipe:['Équipe','users'],parametres:['Paramètres','sliders']};
-const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',biofrance:'Biofrance Synlab',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
+const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',biofrance:'Biofrance Synlab',menage:'Plan & ménage',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
 const staffIds=()=>Object.keys(S.staff).filter(k=>S.staff[k].actif!==false).sort((a,b)=>S.staff[a].nom.localeCompare(S.staff[b].nom,'fr'));
 const nm=id=>(S.staff[id]&&S.staff[id].nom)||S.names[id]||(id==='__admin'?'Administrateur':'Un collègue');
 const ini=n=>(n||'?').split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
@@ -2050,6 +2056,7 @@ function vAccueil(){
    <section class="card"><h2>Températures<button class="lk" data-act="go" data-v="temperatures">Relevés</button></h2>${tempCards(true)}</section>
    ${gardeCard()}
    ${planCard()}
+   ${menageCard()}
    ${absCard()}
    <section class="card"><h2>Dernières modifications</h2>
     ${list(S.audit.slice(0,8),'Aucune activité enregistrée.',a=>`<div class="item"><div class="mn"><div>${esc(nm(a.uid))} ${esc(a.txt)}</div><div class="sub">${fdt(a.ts)}</div></div></div>`)}</section>
@@ -2391,6 +2398,51 @@ function vBiofrance(){
    ${emb?`<section class="card" style="padding:0;overflow:hidden"><iframe title="Bon de commande Biofrance Synlab" src="${BIOF_URL}?embedded=true" style="width:100%;height:min(1500px,82vh);min-height:600px;border:0;display:block;background:#fff" loading="lazy">Chargement…</iframe></section>
    <div class="sub">Le formulaire ne s’affiche pas ? Utilisez le bouton « Ouvrir le bon de commande ».</div>`
    :`<section class="card"><h2>Bon de commande Biofrance Synlab</h2><div class="sub" style="margin-bottom:10px">Le formulaire s’ouvre dans un nouvel onglet.</div><a class="btn pri" href="${BIOF_URL}" target="_blank" rel="noopener">${ico('flask')} Ouvrir le bon de commande</a></section>`}`}
+/* ---------- plan de la pharmacie : ménage et tâches par zone ---------- */
+const GW=12,GH=8;
+const FQ={jour:'Chaque jour',sem:'Chaque semaine',mois:'Chaque mois'};
+const T_=(t,f)=>({t,f:f||'jour'});
+const LAY0=[
+ {id:'vente',nom:'Espace de vente',x:0,y:0,w:7,h:4,taches:[T_('Laver le sol'),T_('Vider les poubelles'),T_('Dépoussiérer les rayons','sem'),T_('Nettoyer les vitrines','sem')]},
+ {id:'comptoirs',nom:'Comptoirs',x:0,y:4,w:7,h:2,taches:[T_('Désinfecter comptoirs et terminaux de paiement'),T_('Ranger le matériel de comptoir')]},
+ {id:'confid',nom:'Espace de confidentialité',x:7,y:0,w:5,h:2,taches:[T_('Désinfecter la table et les chaises'),T_('Aérer la pièce')]},
+ {id:'prepa',nom:'Préparatoire',x:7,y:2,w:5,h:2,taches:[T_('Nettoyer le plan de travail'),T_('Laver le sol','sem')]},
+ {id:'reserve',nom:'Réserve',x:7,y:4,w:5,h:2,taches:[T_('Ranger les cartons'),T_('Balayer','sem')]},
+ {id:'bureau',nom:'Bureau',x:0,y:6,w:6,h:2,taches:[T_('Nettoyer postes et claviers','sem'),T_('Vider la corbeille','sem')]},
+ {id:'sanitaires',nom:'Sanitaires',x:6,y:6,w:3,h:2,taches:[T_('Nettoyer les sanitaires'),T_('Réapprovisionner savon et papier')]},
+ {id:'frigo',nom:'Réfrigérateur',x:9,y:6,w:3,h:2,taches:[T_('Contrôler les dates','sem'),T_('Nettoyer l’intérieur','mois')]}];
+const layZones=()=>(S.lay&&S.lay.zones)||LAY0;
+const tId=t=>norm(t.t).replace(/[^a-z0-9]/g,'').slice(0,28)+'-'+t.f;
+const pkey=f=>f==='jour'?todayStr():f==='sem'?weekStart(todayStr()):todayStr().slice(0,7);
+const pfId=(z,t)=>pkey(t.f)+'_'+z.id+'_'+tId(t);
+let pfc={r:null,m:{}};
+function pfm(){if(pfc.r!==S.pf){pfc={r:S.pf,m:Object.fromEntries(S.pf.map(d=>[d.id,d]))}}return pfc.m}
+const tDone=(z,t)=>pfm()[pfId(z,t)]||null;
+function zStat(z){const n=z.taches.length;const d=z.taches.filter(t=>tDone(z,t)).length;return{n,d,cls:!n?'na':d===n?'ok':d?'part':'none'}}
+function menageCard(){
+  const zs=layZones();let n=0,d=0;const rest=[];
+  zs.forEach(z=>{const tj=z.taches.filter(t=>t.f==='jour');n+=tj.length;const dd=tj.filter(t=>tDone(z,t)).length;d+=dd;if(dd<tj.length)rest.push(z.nom)});
+  const pct=n?Math.round(d/n*100):0;
+  return `<section class="card"><h2>Ménage du jour<button class="lk" data-act="go" data-v="menage">Plan</button></h2>
+   <div style="display:flex;justify-content:space-between"><b>${d} / ${n} tâches</b><span class="sub">${pct} %</span></div><div class="bar"><i style="width:${pct}%"></i></div>
+   ${rest.length?`<div class="sub" style="margin-top:8px">Reste à faire : ${rest.slice(0,5).map(esc).join(', ')}${rest.length>5?'…':''}</div>`:'<div class="sub" style="margin-top:8px">Tout est fait pour aujourd’hui.</div>'}</section>`}
+function vMenage(){
+  const zs=layZones();const todo=[];
+  zs.forEach(z=>z.taches.forEach(t=>{if(!tDone(z,t))todo.push({z,t})}));
+  const tot=zs.reduce((a,z)=>a+z.taches.length,0);
+  return `<div class="toolbar"><div class="sub">Touchez une zone pour cocher ce qui est fait. Vert : tout est fait · orange : en cours · rouge : rien de fait pour la période.</div>${isAdmin?`<button class="btn" data-act="layEdit">${ico('plus')} Modifier le plan</button>`:''}</div>
+   <div class="plan" role="group" aria-label="Plan de la pharmacie">${zs.map(z=>{const st=zStat(z);return `<button class="pz ${st.cls}" style="left:${z.x/GW*100}%;top:${z.y/GH*100}%;width:${z.w/GW*100}%;height:${z.h/GH*100}%" data-act="zoneOpen" data-z="${esc(z.id)}" aria-label="${esc(z.nom)} : ${st.d} sur ${st.n} faits"><b>${esc(z.nom)}</b><span>${st.n?(st.d===st.n?'✓ ':'')+st.d+' / '+st.n:'—'}</span></button>`}).join('')}</div>
+   <section class="card" style="margin-top:14px"><h2>Reste à faire (${todo.length} sur ${tot})</h2>${todo.length?Object.keys(FQ).map(f=>{const l=todo.filter(x=>x.t.f===f);return l.length?`<div class="sub" style="margin:10px 0 2px"><b>${FQ[f]}</b></div>${l.map(x=>`<button class="mtask" data-act="pfTog" data-z="${esc(x.z.id)}" data-t="${esc(tId(x.t))}"><input type="checkbox" tabindex="-1" aria-hidden="true"><span class="mt">${esc(x.t.t)}<span class="sub"> · ${esc(x.z.nom)}</span></span></button>`).join('')}`:''}).join(''):'<div class="empty">Tout est fait pour cette période.</div>'}</section>`}
+function zoneModal(id){
+  const z=layZones().find(x=>x.id===id);if(!z)return;
+  modalView(`<h2>${esc(z.nom)}</h2>${z.taches.length?Object.keys(FQ).map(f=>{const l=z.taches.filter(t=>t.f===f);return l.length?`<div class="sub" style="margin:10px 0 2px"><b>${FQ[f]}</b></div>${l.map(t=>{const r=tDone(z,t);return `<button class="mtask ${r?'dn':''}" data-act="pfTog" data-z="${esc(z.id)}" data-t="${esc(tId(t))}" data-m="1"><input type="checkbox" tabindex="-1" aria-hidden="true" ${r?'checked':''}><span class="mt">${esc(t.t)}${r?`<span class="sub"> · ${esc(nm(r.by))}, ${esc(new Date(r.ts).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</span>`:''}</span></button>`}).join('')}`:''}).join(''):'<div class="empty">Aucune tâche dans cette zone.</div>'}
+   <div class="mfoot"><button class="btn pri" data-act="close">Fermer</button></div>`)}
+const tasksText=z=>z.taches.map(t=>t.t+' ; '+({jour:'jour',sem:'semaine',mois:'mois'}[t.f])).join('\n');
+function parseTasks(txt){return String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/\s*[;|]\s*/);const f=/sem/i.test(p[1]||'')?'sem':/mois|mens/i.test(p[1]||'')?'mois':'jour';return T_(p[0].slice(0,90),f)})}
+function zoneForm(z,i){
+  modalForm(i==null?'Nouvelle zone':'Zone : '+z.nom,[{n:'nom',l:'Nom de la zone',req:1},{row:[{n:'x',l:'Colonne de départ (0 à 11)',t:'number',req:1},{n:'y',l:'Ligne de départ (0 à 7)',t:'number',req:1}]},{row:[{n:'w',l:'Largeur (en colonnes)',t:'number',req:1},{n:'h',l:'Hauteur (en lignes)',t:'number',req:1}]},{n:'taches',l:'Tâches (une par ligne : libellé ; jour, semaine ou mois)',t:'area',r:6}],{nom:z.nom,x:z.x,y:z.y,w:z.w,h:z.h,taches:tasksText(z)},v=>W(async()=>{
+    const cl=(n,a,b)=>Math.max(a,Math.min(b,Math.round(+n)||a));const x=cl(v.x,0,GW-1),y=cl(v.y,0,GH-1);const nz={id:z.id,nom:v.nom.trim(),x,y,w:cl(v.w,1,GW-x),h:cl(v.h,1,GH-y),taches:parseTasks(v.taches)};
+    const zs=layZones().slice();if(i==null)zs.push(nz);else zs[i]=nz;await db.doc('config/layout').set({zones:zs});log('cfg','a modifié le plan de la pharmacie (zone « '+nz.nom+' »)')},'Plan enregistré'),{intro:'Le plan est une grille de 12 colonnes sur 8 lignes. Les zones ne doivent pas se chevaucher.'})}
 /* ---------- ruptures à anticiper (top 100 des ventes + liste ANSM) ---------- */
 const norm=t=>String(t==null?'':t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9.,\/ ]+/g,' ').replace(/\s+/g,' ').trim();
 const STOP=new Set('mg ml ui mcg boite cpr cp comprime comprimes gelule gelules sol solution buv buvable inj injectable sachet sachets pellicule pellicules film dispersible orodispersible effervescent pour de du la le les des et en au flacon tube creme gel pommade suspension poudre sirop collyre unidose ampoule amp stylo seringue dose doses adulte adultes enfant enfants nourrisson generique gen biogaran teva sandoz arrow mylan viatris zentiva cristers zydus almus ratiopharm accord evolugen substipharm qualimed alter sanofi opella lab laboratoires maj action requise nouveau'.split(' '));
@@ -2493,7 +2545,7 @@ function impMap(){
 }
 const stOf=t=>{const n=norm(t);return /remise/.test(n)?'remise':/arret/.test(n)?'arret':/tension/.test(n)?'tension':/risque/.test(n)?'risque':/rupture/.test(n)?'rupture':''};
 
-const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,biofrance:vBiofrance,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
+const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,biofrance:vBiofrance,menage:vMenage,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
 function render(){
   if(!ready||!uid)return;
   const ae=document.activeElement;
@@ -2621,6 +2673,16 @@ const A={
   ntfyEdit(){if(!isAdmin)return;const n=ntfyCfg()||{};const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
     modalForm('Notifications sur téléphone',[{n:'topic',l:'Nom secret du canal (long et aléatoire : il joue le rôle de mot de passe)',req:1},{n:'server',l:'Serveur ntfy'},{n:'detail',l:'Afficher le titre des messages dans la notification',t:'check'}],{topic:n.topic||'pharma-'+rnd(),server:n.server||'https://ntfy.sh',detail:!!n.detail},v=>W(async()=>{const t=String(v.topic).trim().replace(/[^A-Za-z0-9_-]/g,'').slice(0,60);if(t.length<8){toast('Choisissez un nom d’au moins 8 caractères.','err');return}
       await db.doc('config/officine').set(Object.assign({},S.cfgO,{ntfy:{topic:t,server:(v.server||'https://ntfy.sh').trim(),detail:!!v.detail}}));log('cfg','a configuré les notifications téléphone')},'Notifications configurées'),{intro:'Le service public ntfy.sh est gratuit. Toute personne connaissant le nom du canal peut lire ses notifications : ne mettez pas d’information de santé. Un serveur ntfy personnel (par exemple sur votre NAS) est possible.'})},
+  zoneOpen(d){zoneModal(d.z)},
+  pfTog(d){const z=layZones().find(x=>x.id===d.z);if(!z)return;const t=z.taches.find(x=>tId(x)===d.t);if(!t)return;const id=pfId(z,t);const ex=pfm()[id];
+    if(ex)S.pf=S.pf.filter(x=>x.id!==id);else S.pf=S.pf.concat([{id,z:z.id,t:tId(t),by:uid,ts:Date.now()}]);
+    render();if(d.m)zoneModal(z.id);
+    const r=ex?db.doc('plan_faits/'+id).delete():db.doc('plan_faits/'+id).set({z:z.id,t:tId(t),by:uid,ts:Date.now()});
+    Promise.resolve(r).then(()=>log('menage',(ex?'a décoché':'a coché')+' « '+t.t+' » ('+z.nom+')')).catch(e=>{console.error(e);toast('Enregistrement impossible.','err')})},
+  layEdit(){if(!isAdmin)return;const zs=layZones();modalView(`<h2>Modifier le plan</h2><div class="list">${zs.map((z,i)=>`<div class="item"><div class="mn"><div class="tt">${esc(z.nom)}</div><div class="sub">${z.taches.length} tâche${z.taches.length>1?'s':''}</div></div><button class="btn sm" data-act="layZone" data-i="${i}">Modifier</button><button class="btn sm danger" data-act="layDel" data-i="${i}" aria-label="Supprimer">${ico('trash')}</button></div>`).join('')}</div>
+    <div class="mfoot"><button class="btn" data-act="layZone" data-i="-1">${ico('plus')} Ajouter une zone</button><button class="btn pri" data-act="close">Fermer</button></div>`)},
+  layZone(d){if(!isAdmin)return;const i=+d.i;if(i<0)zoneForm({id:'z'+Date.now().toString(36),nom:'',x:0,y:0,w:3,h:2,taches:[]},null);else zoneForm(layZones()[i],i)},
+  layDel(d){if(!isAdmin)return;const zs=layZones().filter((_,k)=>k!==+d.i);W(async()=>{await db.doc('config/layout').set({zones:zs});log('cfg','a supprimé une zone du plan')},'Zone supprimée')},
   antf(d){S.f.ant=d.k;render()},
   impOpen(d){modalView(`<h2>${d.k==='top'?'Importer le top 100 des ventes':'Importer la liste ANSM'}</h2>
    <div class="sub">${d.k==='top'?'Fichier Excel ou CSV exporté de votre logiciel : une ligne par produit, avec le nom, la quantité vendue et, si possible, le stock.':'Fichier Excel obtenu avec le bouton « Exporter » de la page ANSM Disponibilité des médicaments.'}</div>
@@ -2791,6 +2853,8 @@ async function boot(){
   subObj('cfgO',db.doc('config/officine'),d=>{S.cfgO=d||{};startIdle()});
   subObj('cfgT',db.doc('config/taches'),d=>{S.cfgT=(d&&d.items)||[]});
   subObj('plan',db.doc('config/planning'),d=>{S.plan=d});
+  subObj('lay',db.doc('config/layout'),d=>{S.lay=d});
+  sub('pf',db.collection('plan_faits').where('ts','>',Date.now()-40*864e5),null);
   subObj('garde',db.doc('config/garde'),d=>{S.garde=d;gardeLiveRefresh()});
   subObj('top',db.doc('anticipation/top100'),d=>{S.top=d});
   subObj('ansmMeta',db.doc('anticipation/ansm_meta'),d=>{S.ansmMeta=d});
@@ -2803,5 +2867,3 @@ async function boot(){
 boot();
 })();
 </script>
-
-</body></html>
