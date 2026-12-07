@@ -1834,7 +1834,7 @@ var qrcode = function() {
 /* ---------- utilitaires ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+const P={flask:'M9 3h6 M10 3v6L5 19a1.5 1.5 0 0 0 1.4 2h11.2a1.5 1.5 0 0 0 1.4-2L14 9V3 M7.5 15h9',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
  book:'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z',
  pkg:'M21 8 12 3 3 8v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8',
  list:'M9 6h11 M9 12h11 M9 18h11 M3.5 6l1.5 1.5L7.5 5 M3.5 12l1.5 1.5 2.5-2.5 M3.5 18l1.5 1.5 2.5-2.5',
@@ -1874,10 +1874,10 @@ const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],r
   prefs:{passation:true,rupture:true,deadline:true,done:true,mensuel:true,temp:true,lastSeen:0},
   names:{},staff:{},cfgO:{},loaded:{},f:{pass:'open',cmd:'actif',pat:'open',mois:monthKey(),cat:'all',q:''}};
 let db,user,dl,uid=null,pid=null,isAdmin=false,canPat=false,platAdmin=false,canW=true,ready=false;
-const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],commandes:['Commandes & ruptures','pkg'],anticiper:['Ruptures à anticiper','trend'],
+const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],commandes:['Commandes & ruptures','pkg'],biofrance:['Bon de commande Biofrance Synlab','flask'],
  taches:['Tâches mensuelles et trimestrielles','list'],temperatures:['Températures','thermo'],patients:['Informations patients','user'],
  documents:['Documents & procédures','folder'],conges:['Congés & absences','cal'],planning:['Planning de l’équipe','clock'],garde:['Pharmacie de garde','shield'],equipe:['Équipe','users'],parametres:['Paramètres','sliders']};
-const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',anticiper:'À anticiper',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
+const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',biofrance:'Biofrance Synlab',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
 const staffIds=()=>Object.keys(S.staff).filter(k=>S.staff[k].actif!==false).sort((a,b)=>S.staff[a].nom.localeCompare(S.staff[b].nom,'fr'));
 const nm=id=>(S.staff[id]&&S.staff[id].nom)||S.names[id]||(id==='__admin'?'Administrateur':'Un collègue');
 const ini=n=>(n||'?').split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
@@ -1996,7 +1996,6 @@ function reminders(){
     if(nw.length)out.push({l:'info',t:`${nw.length} nouvelle${nw.length>1?'s':''} info${nw.length>1?'s':''} depuis votre dernière visite`,go:'passation'});
   }
   if(P_.rupture){
-    {const aw=anticip().filter(x=>x.hz==='w1');if(aw.length)out.push({l:'warn',t:`${aw.length} produit${aw.length>1?'s':''} du top 100 risque${aw.length>1?'nt':''} de manquer d’ici une semaine (signalement ANSM)`,go:'anticiper'})}
     S.cmd.filter(c=>c.urgent&&['rupture','a_commander','non_livree'].includes(c.statut)).forEach(c=>out.push({l:'urg',t:`Commande urgente : ${c.produit} (${CMDS[c.statut][0].toLowerCase()})`,go:'commandes'}));
     const nl=S.cmd.filter(c=>c.statut==='non_livree'&&!c.urgent).length;
     if(nl)out.push({l:'warn',t:`${nl} produit${nl>1?'s':''} non livré${nl>1?'s':''}`,go:'commandes'});
@@ -2050,7 +2049,6 @@ function vAccueil(){
     ${mine.length?`<div class="sub" style="margin-top:6px">Vos tâches attribuées sont affichées en premier.</div>`:''}</section>
    <section class="card"><h2>Températures<button class="lk" data-act="go" data-v="temperatures">Relevés</button></h2>${tempCards(true)}</section>
    ${gardeCard()}
-   ${antCard()}
    ${planCard()}
    ${absCard()}
    <section class="card"><h2>Dernières modifications</h2>
@@ -2384,6 +2382,15 @@ function ntfyCard(){
    <div class="sub" style="margin-top:8px">${n.detail?'Le titre des messages apparaît dans la notification.':'Les notifications restent génériques : le contenu n’est pas envoyé au service.'}</div>`
    :`<div class="sub">Non configurées.${isAdmin?' Un administrateur peut les activer.':''}</div>`}
    ${isAdmin?`<div style="margin-top:10px"><button class="btn" data-act="ntfyEdit">${n?'Modifier':'Configurer'}</button></div>`:''}</section>`}
+/* ---------- bon de commande Biofrance Synlab (formulaire Google) ---------- */
+const BIOF_URL='https://docs.google.com/forms/d/e/1FAIpQLSdoJf7HTLQPxQFWEuht8LrAHAaJwsNGFgIwHf8ehySlAP9_Tw/viewform';
+function vBiofrance(){
+  const emb=!/claude\.(ai|com)|anthropic|usercontent/i.test(location.hostname);
+  return `<div class="toolbar"><div class="sub">Formulaire de commande de matériel de prélèvement auprès de Biofrance Synlab.</div>
+   <a class="btn pri" href="${BIOF_URL}" target="_blank" rel="noopener">${ico('flask')} Ouvrir le bon de commande</a></div>
+   ${emb?`<section class="card" style="padding:0;overflow:hidden"><iframe title="Bon de commande Biofrance Synlab" src="${BIOF_URL}?embedded=true" style="width:100%;height:min(1500px,82vh);min-height:600px;border:0;display:block;background:#fff" loading="lazy">Chargement…</iframe></section>
+   <div class="sub">Le formulaire ne s’affiche pas ? Utilisez le bouton « Ouvrir le bon de commande ».</div>`
+   :`<section class="card"><h2>Bon de commande Biofrance Synlab</h2><div class="sub" style="margin-bottom:10px">Le formulaire s’ouvre dans un nouvel onglet.</div><a class="btn pri" href="${BIOF_URL}" target="_blank" rel="noopener">${ico('flask')} Ouvrir le bon de commande</a></section>`}`}
 /* ---------- ruptures à anticiper (top 100 des ventes + liste ANSM) ---------- */
 const norm=t=>String(t==null?'':t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9.,\/ ]+/g,' ').replace(/\s+/g,' ').trim();
 const STOP=new Set('mg ml ui mcg boite cpr cp comprime comprimes gelule gelules sol solution buv buvable inj injectable sachet sachets pellicule pellicules film dispersible orodispersible effervescent pour de du la le les des et en au flacon tube creme gel pommade suspension poudre sirop collyre unidose ampoule amp stylo seringue dose doses adulte adultes enfant enfants nourrisson generique gen biogaran teva sandoz arrow mylan viatris zentiva cristers zydus almus ratiopharm accord evolugen substipharm qualimed alter sanofi opella lab laboratoires maj action requise nouveau'.split(' '));
@@ -2486,14 +2493,14 @@ function impMap(){
 }
 const stOf=t=>{const n=norm(t);return /remise/.test(n)?'remise':/arret/.test(n)?'arret':/tension/.test(n)?'tension':/risque/.test(n)?'risque':/rupture/.test(n)?'rupture':''};
 
-const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,anticiper:vAnticiper,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
+const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,biofrance:vBiofrance,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
 function render(){
   if(!ready||!uid)return;
   const ae=document.activeElement;
   if(ae&&ae.id==='q'&&S.view==='documents'){const dl_=$('#docList');if(dl_)dl_.innerHTML=docList();return}
   const rem=reminders();const m=monthKey();
-  const counts={passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0,anticiper:anticip().filter(x=>x.hz==='w1').length};
-  $('#nav').innerHTML=Object.keys(VIEWS).map(k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='anticiper'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`).join('');
+  const counts={passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0};
+  $('#nav').innerHTML=Object.keys(VIEWS).map(k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`).join('');
   $('#ttl').textContent=VIEWS[S.view][0];
   {const nn=(counts.passation||0)+(counts.conges||0);document.title=(nn?'('+nn+') ':'')+'PharmaManager'}
   $('#bell').innerHTML=ico('bell')+(rem.length?`<span class="b">${rem.length}</span>`:'');
