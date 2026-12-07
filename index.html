@@ -1846,7 +1846,7 @@ var qrcode = function() {
 /* ---------- utilitaires ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',flask:'M9 3h6 M10 3v6L5 19a1.5 1.5 0 0 0 1.4 2h11.2a1.5 1.5 0 0 0 1.4-2L14 9V3 M7.5 15h9',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+const P={alert:'M12 3l10 18H2z M12 10v5 M12 18h.01',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',flask:'M9 3h6 M10 3v6L5 19a1.5 1.5 0 0 0 1.4 2h11.2a1.5 1.5 0 0 0 1.4-2L14 9V3 M7.5 15h9',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
  book:'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z',
  pkg:'M21 8 12 3 3 8v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8',
  list:'M9 6h11 M9 12h11 M9 18h11 M3.5 6l1.5 1.5L7.5 5 M3.5 12l1.5 1.5 2.5-2.5 M3.5 18l1.5 1.5 2.5-2.5',
@@ -1882,14 +1882,14 @@ const CTYPES=['Congés payés','Récupération','Sans solde','Absence autre'];
 const pill=(c,t)=>`<span class="pill p-${c}">${esc(t)}</span>`;
 
 /* ---------- état ---------- */
-const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,lay:null,pf:[],plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
+const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,lay:null,pf:[],perim:[],perimArch:[],plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
   prefs:{passation:true,rupture:true,deadline:true,done:true,mensuel:true,temp:true,lastSeen:0},
   names:{},staff:{},cfgO:{},loaded:{},f:{pass:'open',cmd:'actif',pat:'open',mois:monthKey(),cat:'all',q:''}};
 let db,user,dl,uid=null,pid=null,isAdmin=false,canPat=false,platAdmin=false,canW=true,ready=false;
-const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],commandes:['Commandes & ruptures','pkg'],biofrance:['Bon de commande Biofrance Synlab','flask'],menage:['Plan de la pharmacie','map'],
+const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],commandes:['Commandes & ruptures','pkg'],perim:['Péremptions','alert'],biofrance:['Bon de commande Biofrance Synlab','flask'],menage:['Plan de la pharmacie','map'],
  taches:['Tâches mensuelles et trimestrielles','list'],temperatures:['Températures','thermo'],patients:['Informations patients','user'],
  documents:['Documents & procédures','folder'],conges:['Congés & absences','cal'],planning:['Planning de l’équipe','clock'],garde:['Pharmacie de garde','shield'],equipe:['Équipe','users'],parametres:['Paramètres','sliders']};
-const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',biofrance:'Biofrance Synlab',menage:'Plan & ménage',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
+const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',perim:'Péremptions',biofrance:'Biofrance Synlab',menage:'Plan & ménage',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
 const staffIds=()=>Object.keys(S.staff).filter(k=>S.staff[k].actif!==false).sort((a,b)=>S.staff[a].nom.localeCompare(S.staff[b].nom,'fr'));
 const nm=id=>(S.staff[id]&&S.staff[id].nom)||S.names[id]||(id==='__admin'?'Administrateur':'Un collègue');
 const ini=n=>(n||'?').split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
@@ -2062,6 +2062,7 @@ function vAccueil(){
    <section class="card"><h2>Températures<button class="lk" data-act="go" data-v="temperatures">Relevés</button></h2>${tempCards(true)}</section>
    ${gardeCard()}
    ${planCard()}
+   ${perimCard()}
    ${menageCard()}
    ${absCard()}
    <section class="card"><h2>Dernières modifications</h2>
@@ -2463,6 +2464,137 @@ function parseTasks(txt){return String(txt||'').split('\n').map(l=>l.trim()).fil
 function zoneForm(z){
   modalForm('Meuble : '+z.nom,[{n:'nom',l:'Nom affiché',req:1},{n:'taches',l:'Tâches (une par ligne : libellé ; fixe, jour, semaine ou mois)',t:'area',r:5}],{nom:z.nom,taches:tasksText(z)},v=>W(async()=>{
     const ov=Object.assign({},(S.lay&&S.lay.v===3&&S.lay.ov)||{});ov[z.id]={nom:v.nom.trim(),taches:parseTasks(v.taches)};await db.doc('config/layout').set({v:3,ov});log('cfg','a modifié le plan de la pharmacie (« '+v.nom.trim()+' »)')},'Plan enregistré'),{intro:'« fixe » = reste coché jusqu’à ce qu’on le décoche. Avec plusieurs tâches, une fenêtre de cases s’ouvre au toucher.'})}
+
+/* ---------- péremptions : stock derrière (médicaments) et devant (parapharmacie) ---------- */
+const PV={z:'tous',q:'',st:'',n:120,arch:false};
+const PZ={derriere:'Derrière',devant:'Devant'};
+const PST={perime:['Périmé','red'],urgent:['≤ 30 jours','red'],j90:['≤ 90 jours','amber'],m6:['≤ 6 mois','blue'],ok:['OK','green']};
+const phKey=t=>{t=norm(t);if(!t)return '';if(/sans/.test(t))return 'sd';const m=t.match(/(\d+) ?mois (avant|apres)/);return m?m[1]+(m[2]==='avant'?'a':'p'):''};
+const phLabel=k=>k==='sd'?'Sans délai':k?(parseInt(k)+' mois '+(k.slice(-1)==='a'?'avant':'après')):'Non précisé';
+const PHOPT=[['','Non précisé'],['1a','1 mois avant'],['3a','3 mois avant'],['1p','1 mois après'],['3p','3 mois après'],['6p','6 mois après'],['sd','Sans délai']];
+const pdays=e=>Math.round((pd(e)-pd(todayStr()))/DAY);
+const pstat=d=>d<0?'perime':d<=30?'urgent':d<=90?'j90':d<=180?'m6':'ok';
+function phLimit(l){const k=l.ph;if(!k||k==='sd')return null;const d=pd(l.exp);d.setMonth(d.getMonth()+(k.slice(-1)==='a'?-1:1)*parseInt(k));return ymd(d)}
+const hashId=t=>{let a=5381,b=52711;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=((a<<5)+a+c)>>>0;b=((b<<5)^b^c)>>>0}return 'p'+a.toString(36)+b.toString(36)};
+const perimId=l=>hashId([l.z,l.cip||norm(l.nom),norm(l.lot),l.exp].join('|'));
+let pc={r:null,k:'',v:null};
+function perimData(){
+  const k=todayStr();if(pc.r===S.perim&&pc.k===k)return pc.v;
+  const cnt={};const rows=S.perim.filter(l=>l.exp&&!l.out).map(l=>{const d=pdays(l.exp);const kk=[l.z,l.cip||norm(l.nom),norm(l.lot),l.exp].join('|');cnt[kk]=(cnt[kk]||0)+1;return Object.assign({},l,{d,st:pstat(d),kk,nn:norm((l.nom||'')+' '+(l.lot||'')+' '+(l.cip||'')),lim:phLimit(l)})});
+  rows.forEach(l=>{l.dup=cnt[l.kk]>1});rows.sort((a,b)=>a.d-b.d||String(a.nom).localeCompare(String(b.nom),'fr'));
+  const c={perime:0,urgent:0,j90:0,m6:0,ok:0};rows.forEach(l=>c[l.st]++);
+  pc={r:S.perim,k,v:{rows,c}};return pc.v}
+const perimHot=()=>{const c=perimData().c;return c.perime+c.urgent};
+function perimCard(){
+  const D=perimData(),c=D.c;if(!D.rows.length)return `<section class="card"><h2>Péremptions<button class="lk" data-act="go" data-v="perim">Ouvrir</button></h2><div class="empty">Aucun lot enregistré. Importez vos fichiers Excel ou scannez les produits.</div></section>`;
+  const top=D.rows.filter(l=>l.d<=30).slice(0,4);
+  return `<section class="card"><h2>Péremptions<button class="lk" data-act="go" data-v="perim">Ouvrir</button></h2>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">${pill('red',c.perime+' périmé'+(c.perime>1?'s':''))}${pill('red',c.urgent+' sous 30 j')}${pill('amber',c.j90+' sous 90 j')}${pill('blue',c.m6+' sous 6 mois')}</div>
+   ${top.length?`<div class="list" style="margin-top:8px">${top.map(l=>`<div class="item"><div class="mn"><div class="tt">${esc(l.nom)}</div><div class="sub">${esc(PZ[l.z]||'')} · ${fdate(l.exp)}</div></div>${pill(PST[l.st][1],l.d<0?'Périmé':'J-'+l.d)}</div>`).join('')}</div>`:'<div class="sub" style="margin-top:8px">Rien à retirer dans les 30 prochains jours.</div>'}</section>`}
+function perimRows(){let rows=perimData().rows;if(PV.z!=='tous')rows=rows.filter(l=>l.z===PV.z);const base=rows;if(PV.st)rows=rows.filter(l=>l.st===PV.st);if(PV.q){const q=norm(PV.q);rows=rows.filter(l=>l.nn.includes(q))}return{rows,base}}
+function perimItem(l){
+  const lim=l.lim?` · retour ${l.ph&&l.ph.slice(-1)==='a'?'avant':'jusqu’au'} ${fdate(l.lim)}`:'';
+  return `<div class="item"><div class="mn"><div class="tt">${esc(l.nom)}</div><div class="sub">${l.lot?'Lot '+esc(l.lot)+' · ':''}${fdate(l.exp)} · ${esc(PZ[l.z]||'')}${l.ph?' · Pharmagreen : '+esc(phLabel(l.ph)):''}${lim}</div></div>
+   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${l.dup?pill('amber','Doublon'):''}${pill(PST[l.st][1],l.d<0?'Périmé · '+(-l.d)+' j':l.d+' j')}
+   <button class="btn sm" data-act="perimOut" data-id="${esc(l.id)}" title="Retiré du stock">${ico('check')} Retiré</button><button class="btn sm" data-act="perimEdit" data-id="${esc(l.id)}" aria-label="Modifier">Modifier</button></div></div>`}
+function perimList(){
+  const{rows}=perimRows();if(!rows.length)return `<div class="empty">${perimData().rows.length?'Aucun lot ne correspond.':'Aucun lot enregistré.'}</div>`;
+  return `<div class="list">${rows.slice(0,PV.n).map(perimItem).join('')}</div>${rows.length>PV.n?`<div style="text-align:center;margin-top:10px"><button class="btn" data-act="perimMore">Afficher plus (${rows.length-PV.n} restants)</button></div>`:''}`}
+function perimArchView(){
+  const l=S.perimArch.filter(x=>x.out>0).sort((a,b)=>b.out-a.out);
+  return `<section class="card"><h2>Retirés ces 90 derniers jours (${l.length})</h2>${l.length?`<div class="list">${l.slice(0,200).map(x=>`<div class="item"><div class="mn"><div class="tt">${esc(x.nom)}</div><div class="sub">${x.lot?'Lot '+esc(x.lot)+' · ':''}péremption ${fdate(x.exp)} · retiré le ${new Date(x.out).toLocaleDateString('fr-FR')} par ${esc(nm(x.outBy))}</div></div><button class="btn sm" data-act="perimBack" data-id="${esc(x.id)}">Remettre</button></div>`).join('')}</div>`:'<div class="empty">Aucun retrait récent.</div>'}</section>`}
+function vPerim(){
+  const D=perimData();const{base}=perimRows();const c={perime:0,urgent:0,j90:0,m6:0,ok:0};base.forEach(l=>c[l.st]++);
+  const zc=z=>D.rows.filter(l=>z==='tous'||l.z===z).length;
+  return `<div class="toolbar"><div class="sub">${D.rows.length} lot${D.rows.length>1?'s':''} suivi${D.rows.length>1?'s':''}. Scannez les produits pour les ajouter ; retirez-les d’un clic une fois sortis du stock.</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="perimAdd">${ico('plus')} Scanner / ajouter</button><button class="btn" data-act="perimImp">${ico('dl')} Importer Excel</button><button class="btn" data-act="perimArch">${PV.arch?'Masquer les retraits':'Voir les retraits'}</button></div></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 8px">${[['tous','Tous'],['derriere','Derrière'],['devant','Devant']].map(([k,t])=>`<button class="chip" data-act="perimZ" data-z="${k}" ${PV.z===k?'aria-pressed="true" style="background:var(--navy);color:#fff"':''}>${t} (${zc(k)})</button>`).join('')}</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${Object.keys(PST).filter(k=>k!=='ok').map(k=>`<button class="chip" data-act="perimSt" data-s="${k}" ${PV.st===k?'aria-pressed="true" style="background:var(--navy);color:#fff"':''}>${PST[k][0]} (${c[k]})</button>`).join('')}</div>
+   <input id="pq" type="search" placeholder="Rechercher un produit, un lot, un code CIP…" value="${esc(PV.q)}" aria-label="Rechercher" style="width:100%;margin-bottom:10px">
+   <section class="card"><div id="perimList">${perimList()}</div></section>${PV.arch?perimArchView():''}`}
+/* décodage GS1 DataMatrix (le scanner n’envoie pas le séparateur de groupe) */
+function gs1(raw){
+  let t=String(raw||'').replace(/[\x00-\x1f\x7f]/g,'').trim();if(/^\]d2/i.test(t))t=t.slice(3);
+  const o={cip:'',lot:'',exp:'',ok:false};
+  const dt=x=>{if(!/^\d{6}$/.test(x))return '';const y=2000+(+x.slice(0,2)),mo=+x.slice(2,4),d=+x.slice(4,6);if(mo<1||mo>12||d>31)return '';return y+'-'+pad(mo)+'-'+pad(d===0?new Date(y,mo,0).getDate():d)};
+  const m=t.match(/^01(\d{14})(.*)$/);
+  if(!m){if(/^\d{13}$/.test(t))o.cip=t;return o}
+  o.cip=m[1][0]==='0'?m[1].slice(1):m[1];const rest=m[2];let ia=-1;
+  if(/17\d{6}$/.test(rest)&&dt(rest.slice(-6)))ia=rest.length-8;
+  else for(let i=0;i<=rest.length-8;i++){if(rest.substr(i,2)==='17'&&dt(rest.substr(i+2,6))&&/^(10|21|)/.test(rest.substr(i+8,2))){ia=i;break}}
+  if(ia<0)return o;
+  o.exp=dt(rest.substr(ia+2,6));const bef=rest.slice(0,ia),aft=rest.slice(ia+8);
+  const lastLot=x=>{let i=x.lastIndexOf('10');while(i>=0&&x.length-(i+2)<3)i=i>0?x.lastIndexOf('10',i-1):-1;return i>=0?x.slice(i+2):''};
+  if(bef.startsWith('10')&&bef.length>2)o.lot=bef.slice(2);
+  else if(bef.startsWith('21'))o.lot=lastLot(bef);
+  else if(!bef&&aft.startsWith('10'))o.lot=aft.slice(2);
+  else if(!bef&&aft.startsWith('21'))o.lot=lastLot(aft);
+  o.ok=!!(o.cip&&o.exp);return o}
+let REF=null;
+async function perimName(cip){
+  if(!cip)return '';const all=S.perim.concat(S.perimArch);const f=all.find(x=>x.cip===cip&&x.nom);if(f)return f.nom;
+  if(REF===null){REF={};try{const d=await db.doc('config/referentiel').get();(((d.exists&&d.data().rows)||[])).forEach(a=>{REF[a[0]]=a[1]})}catch(e){}}
+  return REF[cip]||''}
+async function perimPut(l){
+  const id=perimId(l);const ex=S.perim.find(x=>x.id===id);
+  if(ex){await db.doc('perim/'+id).update({ctrl:Date.now()});return 'dup'}
+  await db.doc('perim/'+id).set({z:l.z,cip:l.cip||'',nom:l.nom,lot:l.lot||'',exp:l.exp,ph:l.ph||'',ctrl:Date.now(),by:uid,ts:Date.now(),out:0});return 'new'}
+const lastScans=[];
+function perimAddModal(z){
+  modalView(`<h2>Scanner / ajouter des lots</h2><div class="note info">Cliquez dans la case « Scan », puis scannez le DataMatrix : si le produit est reconnu, il est ajouté tout seul. Sinon complétez les cases et validez.</div>
+   <label class="fl">Où est le stock ?<select id="pz"><option value="derriere"${z==='derriere'?' selected':''}>Derrière (médicaments)</option><option value="devant"${z==='devant'?' selected':''}>Devant (parapharmacie)</option></select></label>
+   <label class="fl">Scan<input id="psc" autocomplete="off" placeholder="Cliquez ici, puis scannez"></label>
+   <div id="pmsg" class="sub" style="min-height:20px"></div>
+   <label class="fl">Nom du produit<input id="pn" autocomplete="off"></label>
+   <div class="row2"><label class="fl">Code CIP (facultatif)<input id="pcip" inputmode="numeric" autocomplete="off"></label><label class="fl">N° de lot<input id="pl" autocomplete="off"></label></div>
+   <div class="row2"><label class="fl">Date de péremption<input id="pe" type="date"></label><label class="fl">Pharmagreen<select id="pp">${PHOPT.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label></div>
+   <div id="plast"></div>
+   <div class="mfoot"><button class="btn" data-act="close">Fermer</button><button class="btn pri" data-act="perimSave">Ajouter ce lot</button></div>`);
+  setTimeout(()=>{const e=$('#psc');if(e)e.focus()},50);plastShow()}
+function plastShow(){const e=$('#plast');if(e)e.innerHTML=lastScans.length?`<div class="sub" style="margin-top:6px"><b>Ajoutés à l’instant</b></div>${lastScans.slice(0,5).map(x=>`<div class="sub">✓ ${esc(x)}</div>`).join('')}`:''}
+const pmsg=(t,c)=>{const e=$('#pmsg');if(e){e.textContent=t;e.style.color=c==='err'?'var(--red)':c==='ok'?'var(--green)':''}};
+async function perimScan(v){
+  if(!v||!v.trim())return;const g=gs1(v);const sc=$('#psc');
+  if(!g.cip&&!g.exp){pmsg('Code non reconnu. Saisissez le produit à la main.','err');sc.value='';return}
+  $('#pcip').value=g.cip;if(g.lot)$('#pl').value=g.lot;if(g.exp)$('#pe').value=g.exp;
+  const n=await perimName(g.cip);if(n)$('#pn').value=n;
+  sc.value='';
+  if(g.ok&&g.lot&&n){await perimSaveForm(true)}
+  else{pmsg(!n?'Produit inconnu : saisissez son nom puis validez.':(!g.lot?'Lot non lu : vérifiez puis validez.':'Complétez puis validez.'),'err');(!n?$('#pn'):$('#pl')).focus()}}
+async function perimSaveForm(auto){
+  const l={z:$('#pz').value,cip:$('#pcip').value.trim(),nom:$('#pn').value.trim(),lot:$('#pl').value.trim(),exp:$('#pe').value,ph:$('#pp').value};
+  if(!l.nom||!l.exp){pmsg('Nom et date de péremption obligatoires.','err');return}
+  try{const r=await perimPut(l);lastScans.unshift(l.nom+(l.lot?' · lot '+l.lot:'')+' · '+fdate(l.exp)+(r==='dup'?' (déjà présent, contrôle mis à jour)':''));if(lastScans.length>8)lastScans.pop();
+   log('perim','a enregistré « '+l.nom+' » ('+fdate(l.exp)+')');['pn','pcip','pl','pe'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});$('#pp').value='';pmsg(r==='dup'?'Déjà présent : contrôle mis à jour.':'Ajouté.','ok');plastShow();const sc=$('#psc');if(sc)sc.focus()}
+  catch(e){console.error(e);pmsg('Enregistrement impossible.','err')}}
+function perimImpModal(){
+  modalView(`<h2>Importer un fichier Excel</h2><div class="note info">Fichiers « Périmés derrière » (feuille Péremption) ou « Périmés devant » (feuille Registre). Les lots déjà présents ne sont pas doublés. Si le fichier contient la feuille Référentiel, elle sert à retrouver le nom des produits scannés.</div>
+   <label class="fl">Type de fichier<select id="iz"><option value="derriere">Derrière (médicaments)</option><option value="devant">Devant (parapharmacie)</option></select></label>
+   <label class="fl">Fichier<input id="ifile" type="file" accept=".xlsx,.xls,.xlsm"></label><div id="imsg" class="sub" style="min-height:20px"></div>
+   <div class="mfoot"><button class="btn" data-act="close">Fermer</button><button class="btn pri" data-act="perimImpGo">Importer</button></div>`);
+  const f=$('#ifile');f.onchange=()=>{const n=norm(f.files[0]&&f.files[0].name);if(/devant/.test(n))$('#iz').value='devant';else if(/derriere/.test(n))$('#iz').value='derriere'}}
+async function perimImport(){
+  const f=$('#ifile').files[0],msg=$('#imsg');if(!f){msg.textContent='Choisissez un fichier.';return}
+  const z=$('#iz').value;msg.textContent='Lecture du fichier…';
+  try{
+   const X=await loadXLSX();const wb=X.read(await f.arrayBuffer(),{type:'array'});
+   const pick=z==='devant'?['registre']:['peremption'];const sn=wb.SheetNames.find(n=>pick.includes(norm(n)))||wb.SheetNames[0];
+   const rows=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+   const hi=rows.findIndex((r,i)=>i<15&&r.some(c=>/\bnom\b/.test(norm(c)))&&r.some(c=>/peremption/.test(norm(c))));
+   if(hi<0){msg.textContent='Colonnes « Nom » et « Date de péremption » introuvables dans la feuille « '+sn+' ».';return}
+   const H=rows[hi].map(norm),col=re=>H.findIndex(h=>re.test(h));
+   const cN=col(/\bnom\b/),cC=col(/^(cip|reference)/),cL=col(/lot/),cE=col(/peremption/),cP=col(/pharmagreen/);
+   const have=new Set(S.perim.map(x=>x.id)),seen=new Set(),out=[];let skip=0,dupe=0;
+   rows.slice(hi+1).forEach(r=>{const nom=String(r[cN]||'').trim(),exp=toISO(r[cE]);if(!nom||!exp){if(nom||r[cE])skip++;return}
+    let cip=cC>=0?r[cC]:'';cip=typeof cip==='number'?String(Math.round(cip)):String(cip||'').trim();if(/^\D*$/.test(cip))cip='';
+    let lot=cL>=0?r[cL]:'';lot=typeof lot==='number'?String(lot):String(lot||'').trim();
+    const l={z,cip,nom,lot,exp,ph:cP>=0?phKey(r[cP]):''};const id=perimId(l);if(have.has(id)||seen.has(id)){dupe++;return}seen.add(id);out.push(l)});
+   let done=0;for(let i=0;i<out.length;i+=25){await Promise.all(out.slice(i,i+25).map(l=>db.doc('perim/'+perimId(l)).set(Object.assign({},l,{ctrl:Date.now(),by:uid,ts:Date.now(),out:0}))));done+=Math.min(25,out.length-i);msg.textContent='Import en cours… '+done+' / '+out.length}
+   let refN=0;const rs=wb.SheetNames.find(n=>norm(n)==='referentiel');
+   if(rs){const rr=X.utils.sheet_to_json(wb.Sheets[rs],{header:1,raw:true,defval:''}).slice(1).map(a=>[typeof a[0]==='number'?String(Math.round(a[0])):String(a[0]||'').trim(),String(a[1]||'').trim()]).filter(a=>a[0]&&a[1]);if(rr.length){await db.doc('config/referentiel').set({rows:rr,at:Date.now()});REF=null;refN=rr.length}}
+   log('perim','a importé '+out.length+' lot(s) ('+PZ[z]+')');
+   msg.innerHTML='<b>'+out.length+' lot'+(out.length>1?'s':'')+' ajouté'+(out.length>1?'s':'')+'</b>'+(dupe?', '+dupe+' déjà présent'+(dupe>1?'s':''):'')+(skip?', '+skip+' ligne(s) ignorée(s) (date manquante)':'')+(refN?'. Référentiel : '+refN+' produits.':'.')
+  }catch(e){console.error(e);msg.textContent='Import impossible : '+(e.message||'fichier illisible')}}
 /* ---------- ruptures à anticiper (top 100 des ventes + liste ANSM) ---------- */
 const norm=t=>String(t==null?'':t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9.,\/ ]+/g,' ').replace(/\s+/g,' ').trim();
 const STOP=new Set('mg ml ui mcg boite cpr cp comprime comprimes gelule gelules sol solution buv buvable inj injectable sachet sachets pellicule pellicules film dispersible orodispersible effervescent pour de du la le les des et en au flacon tube creme gel pommade suspension poudre sirop collyre unidose ampoule amp stylo seringue dose doses adulte adultes enfant enfants nourrisson generique gen biogaran teva sandoz arrow mylan viatris zentiva cristers zydus almus ratiopharm accord evolugen substipharm qualimed alter sanofi opella lab laboratoires maj action requise nouveau'.split(' '));
@@ -2565,14 +2697,15 @@ function impMap(){
 }
 const stOf=t=>{const n=norm(t);return /remise/.test(n)?'remise':/arret/.test(n)?'arret':/tension/.test(n)?'tension':/risque/.test(n)?'risque':/rupture/.test(n)?'rupture':''};
 
-const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,biofrance:vBiofrance,menage:vMenage,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
+const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,perim:vPerim,biofrance:vBiofrance,menage:vMenage,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
 function render(){
   if(!ready||!uid)return;
   const ae=document.activeElement;
+  if(ae&&ae.id==='pq'&&S.view==='perim'){const pl=$('#perimList');if(pl)pl.innerHTML=perimList();return}
   if(ae&&ae.id==='q'&&S.view==='documents'){const dl_=$('#docList');if(dl_)dl_.innerHTML=docList();return}
   const rem=reminders();const m=monthKey();
-  const counts={passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0};
-  $('#nav').innerHTML=Object.keys(VIEWS).map(k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`).join('');
+  const counts={passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,perim:perimHot(),conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0};
+  $('#nav').innerHTML=Object.keys(VIEWS).map(k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='perim'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`).join('');
   $('#ttl').textContent=VIEWS[S.view][0];
   {const nn=(counts.passation||0)+(counts.conges||0);document.title=(nn?'('+nn+') ':'')+'PharmaManager'}
   $('#bell').innerHTML=ico('bell')+(rem.length?`<span class="b">${rem.length}</span>`:'');
@@ -2693,6 +2826,20 @@ const A={
   ntfyEdit(){if(!isAdmin)return;const n=ntfyCfg()||{};const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
     modalForm('Notifications sur téléphone',[{n:'topic',l:'Nom secret du canal (long et aléatoire : il joue le rôle de mot de passe)',req:1},{n:'server',l:'Serveur ntfy'},{n:'detail',l:'Afficher le titre des messages dans la notification',t:'check'}],{topic:n.topic||'pharma-'+rnd(),server:n.server||'https://ntfy.sh',detail:!!n.detail},v=>W(async()=>{const t=String(v.topic).trim().replace(/[^A-Za-z0-9_-]/g,'').slice(0,60);if(t.length<8){toast('Choisissez un nom d’au moins 8 caractères.','err');return}
       await db.doc('config/officine').set(Object.assign({},S.cfgO,{ntfy:{topic:t,server:(v.server||'https://ntfy.sh').trim(),detail:!!v.detail}}));log('cfg','a configuré les notifications téléphone')},'Notifications configurées'),{intro:'Le service public ntfy.sh est gratuit. Toute personne connaissant le nom du canal peut lire ses notifications : ne mettez pas d’information de santé. Un serveur ntfy personnel (par exemple sur votre NAS) est possible.'})},
+  perimZ(d){PV.z=d.z;PV.n=120;render()},
+  perimSt(d){PV.st=PV.st===d.s?'':d.s;PV.n=120;render()},
+  perimMore(){PV.n+=200;const l=$('#perimList');if(l)l.innerHTML=perimList()},
+  perimArch(){PV.arch=!PV.arch;render()},
+  perimAdd(){perimAddModal(PV.z==='devant'?'devant':'derriere')},
+  perimSave(){perimSaveForm(false)},
+  perimImp(){perimImpModal()},
+  perimImpGo(){perimImport()},
+  perimOut(d){const l=S.perim.find(x=>x.id===d.id);if(!l)return;S.perim=S.perim.filter(x=>x.id!==d.id);render();db.doc('perim/'+d.id).update({out:Date.now(),outBy:uid}).then(()=>{log('perim','a retiré « '+l.nom+' » du stock');toast('Retiré : '+l.nom)}).catch(e=>{console.error(e);toast('Enregistrement impossible.','err')})},
+  perimBack(d){db.doc('perim/'+d.id).update({out:0,outBy:null}).then(()=>toast('Remis dans le stock')).catch(()=>toast('Enregistrement impossible.','err'))},
+  perimEdit(d){const l=S.perim.find(x=>x.id===d.id);if(!l)return;
+    modalForm('Modifier le lot',[{n:'nom',l:'Nom du produit',req:1},{row:[{n:'lot',l:'N° de lot'},{n:'exp',l:'Date de péremption',t:'date',req:1}]},{row:[{n:'z',l:'Stock',t:'select',o:[['derriere','Derrière'],['devant','Devant']]},{n:'ph',l:'Pharmagreen',t:'select',o:PHOPT}]},{n:'del',l:'Supprimer ce lot (erreur de saisie)',t:'check'}],l,v=>W(async()=>{
+      if(v.del){await db.doc('perim/'+l.id).delete();log('perim','a supprimé le lot « '+l.nom+' »');return}
+      await db.doc('perim/'+l.id).update({nom:v.nom.trim(),lot:v.lot.trim(),exp:v.exp,z:v.z,ph:v.ph,ctrl:Date.now()});log('perim','a modifié le lot « '+v.nom.trim()+' »')},'Lot enregistré'))},
   zoneOpen(d){const z=layZones().find(x=>x.id===d.z);if(z&&z.taches.length===1)return A.pfTog({z:z.id,t:tId(z.taches[0])});zoneModal(d.z)},
   pfTog(d){const z=layZones().find(x=>x.id===d.z);if(!z)return;const t=z.taches.find(x=>tId(x)===d.t);if(!t)return;const id=pfId(z,t);const ex=pfm()[id];
     if(ex)S.pf=S.pf.filter(x=>x.id!==id);else S.pf=S.pf.concat([{id,z:z.id,t:tId(t),by:uid,ts:Date.now()}]);
@@ -2843,8 +2990,9 @@ function lockKey(e){
 }
 
 /* ---------- événements ---------- */
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='psc'){e.preventDefault();perimScan(e.target.value)}});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(f)f(t.dataset,t,e)});
-document.addEventListener('input',e=>{if(e.target.id==='q'){S.f.q=e.target.value;const l=$('#docList');if(l)l.innerHTML=docList()}});
+document.addEventListener('input',e=>{if(e.target.id==='pq'){PV.q=e.target.value;PV.n=120;const l=$('#perimList');if(l)l.innerHTML=perimList();return}if(e.target.id==='q'){S.f.q=e.target.value;const l=$('#docList');if(l)l.innerHTML=docList()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.chg==='mois'){S.f.mois=t.value;render()}
   if(t.dataset.chg==='pref'){const np=Object.assign({},S.prefs,{[t.dataset.k]:t.checked});W(()=>db.doc('prefs/'+uid).set(np),'Préférence enregistrée')}});
 document.addEventListener('keydown',e=>{if(!uid){lockKey(e);return}if(e.key==='Escape')closeModal();if(e.key==='Enter'&&e.target.id==='cin'){e.preventDefault();const b=document.querySelector('[data-act=addCm]');if(b)b.click()}});
@@ -2872,6 +3020,8 @@ async function boot(){
   subObj('cfgO',db.doc('config/officine'),d=>{S.cfgO=d||{};startIdle()});
   subObj('cfgT',db.doc('config/taches'),d=>{S.cfgT=(d&&d.items)||[]});
   subObj('plan',db.doc('config/planning'),d=>{S.plan=d});
+  sub('perim',db.collection('perim').where('out','==',0),null);
+  sub('perimArch',db.collection('perim').where('out','>',Date.now()-90*864e5),null);
   subObj('lay',db.doc('config/layout'),d=>{S.lay=d});
   sub('pf',db.collection('plan_faits'),null);
   subObj('garde',db.doc('config/garde'),d=>{S.garde=d;gardeLiveRefresh()});
