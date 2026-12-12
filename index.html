@@ -1891,12 +1891,14 @@ const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','
  taches:['Tâches mensuelles et trimestrielles','list'],temperatures:['Températures','thermo'],patients:['Informations patients','user'],
  documents:['Documents & procédures','folder'],conges:['Congés & absences','cal'],planning:['Planning de l’équipe','clock'],garde:['Pharmacie de garde','shield'],equipe:['Équipe','users'],parametres:['Paramètres','sliders']};
 const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',perim:'Péremptions',recap:'Récap comptable',biofrance:'Biofrance Synlab',menage:'Plan & ménage',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
+const HIDDEN=['perim','commandes','documents'];
 const staffIds=()=>Object.keys(S.staff).filter(k=>S.staff[k].actif!==false).sort((a,b)=>S.staff[a].nom.localeCompare(S.staff[b].nom,'fr'));
 const nm=id=>(S.staff[id]&&S.staff[id].nom)||S.names[id]||(id==='__admin'?'Administrateur':'Un collègue');
 const ini=n=>(n||'?').split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
 const roleOf=id=>(S.staff[id]&&S.staff[id].role)||'preparateur';
 const ROLES={admin:'Titulaire / responsable',pharmacien:'Pharmacien',preparateur:'Préparateur'};
 const myRole=()=>uid==='__admin'?'admin':roleOf(uid);
+function canPdf(){return !uid||uid==='__admin'||!(S.staff[uid]&&S.staff[uid].noPdf)}
 function canValid(){if(!uid)return false;const any=Object.values(S.staff).some(x=>x.valideConges&&x.actif!==false);if(!any)return isAdmin;return uid==='__admin'?isAdmin:!!(S.staff[uid]&&S.staff[uid].valideConges)}
 const filterPass=l=>l.filter(p=>!p.dest||p.dest===uid||p.auteur===uid);
 function setOp(id){uid=id;S.pass=filterPass(S.passAll||[]);isAdmin=!!id&&(id==='__admin'||roleOf(id)==='admin');canPat=isAdmin||(!!id&&roleOf(id)==='pharmacien')}
@@ -2041,13 +2043,11 @@ function vAccueil(){
   const rup=S.cmd.filter(c=>c.statut==='rupture');const att=S.cmd.filter(c=>c.statut==='en_attente'||c.statut==='non_livree');
   const rest=tm.filter(t=>t.statut!=='done').sort((a,b)=>deadline(a)-deadline(b));
   const mine=rest.filter(t=>t.resp===uid);const jr=S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done');
-  const rem=reminders();
+  const rem=reminders().filter(x=>!HIDDEN.includes(x.go));
   const pct=tm.length?Math.round(done/tm.length*100):0;
   const nHint=notifOK()&&Notification.permission==='default'?`<div class="note info" style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span>Recevez une alerte à chaque nouveau message, même quand PharmaManager est en arrière-plan.</span><button class="btn sm pri" data-act="notifOn">Activer les notifications</button></div>`:'';
   return `<div style="font:700 18px var(--head)">Bonjour ${esc(nm(uid).split(' ')[0])}, voici l’état de l’officine.</div>${gardeBanner()}${nHint}<div class="grid kpis">
    <button class="kpi ${urgP.length?'hot':''}" data-act="go" data-v="passation"><span class="n">${pa.length}</span><span class="l">Infos à traiter${urgP.length?` · ${urgP.length} urgente${urgP.length>1?'s':''}`:''}</span></button>
-   <button class="kpi ${rup.length?'hot':''}" data-act="go" data-v="commandes"><span class="n">${rup.length}</span><span class="l">Médicaments en rupture</span></button>
-   <button class="kpi" data-act="go" data-v="commandes"><span class="n">${att.length}</span><span class="l">Commandes en attente ou non livrées</span></button>
    <button class="kpi ${tm.length&&done===tm.length?'ok':''}" data-act="go" data-v="taches"><span class="n">${rest.length}</span><span class="l">Tâches restantes en ${monthLabel(m)} (${done}/${tm.length})${jr.length?` · ${jr.length} du jour`:''}</span><span class="bar"><i style="width:${pct}%"></i></span></button>
   </div>
   <div class="grid cols">
@@ -2055,15 +2055,12 @@ function vAccueil(){
     ${list(pa.sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||b.ts-a.ts).slice(0,5),'Aucune info en attente.',p=>`<div class="item click" data-act="openPass" data-id="${p.id}"><div class="mn"><div class="tt">${p.urgent?pill('red','Urgent')+' ':''}${esc(p.titre)}</div><div class="sub">${esc(nm(p.auteur))} · ${fdt(p.ts)}</div></div></div>`)}</section>
    <section class="card"><h2>Informations urgentes &amp; rappels</h2>
     ${list(rem.slice(0,7),'Rien à signaler pour le moment.',r=>`<div class="item click" data-act="go" data-v="${r.go}"><span class="pill p-${r.l==='urg'?'red':r.l==='warn'?'amber':'blue'}">${r.l==='urg'?'Urgent':r.l==='warn'?'À prévoir':'Info'}</span><div class="mn">${esc(r.t)}</div></div>`)}</section>
-   <section class="card"><h2>Ruptures &amp; commandes en attente<button class="lk" data-act="go" data-v="commandes">Tout voir</button></h2>
-    ${list(S.cmd.filter(c=>['rupture','en_attente','non_livree','a_commander'].includes(c.statut)).sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||b.ts-a.ts).slice(0,6),'Aucune rupture ni commande en cours.',c=>`<div class="item"><div class="mn"><div class="tt">${esc(c.produit)}</div><div class="sub">${esc(c.grossiste||'Grossiste non précisé')}${c.qte?' · qté '+c.qte:''}</div></div>${c.urgent?pill('red','Urgent'):''}${pill(CMDS[c.statut][1],CMDS[c.statut][0])}</div>`)}</section>
    <section class="card"><h2>Tâches à réaliser<button class="lk" data-act="go" data-v="taches">Checklist</button></h2>
     ${list(jr.concat(mine.length?mine:rest).slice(0,7),'Toutes les tâches du mois sont terminées.',t=>{const late=deadline(t)<new Date();return `<div class="item click" data-act="go" data-v="taches"><div class="mn"><div class="tt">${esc(t.titre)}</div><div class="sub">${t.resp?esc(nm(t.resp)):'Non attribuée'} · ${t.freq==='jour'?'à faire aujourd’hui':'avant le '+fday(deadline(t))}</div></div>${late?pill('red','En retard'):pill(TSTAT[t.statut][1],TSTAT[t.statut][0])}</div>`})}
     ${mine.length?`<div class="sub" style="margin-top:6px">Vos tâches attribuées sont affichées en premier.</div>`:''}</section>
    <section class="card"><h2>Températures<button class="lk" data-act="go" data-v="temperatures">Relevés</button></h2>${tempCards(true)}</section>
    ${gardeCard()}
    ${planCard()}
-   ${perimCard()}
    ${menageCard()}
    ${absCard()}
    <section class="card"><h2>Dernières modifications</h2>
@@ -2620,7 +2617,7 @@ function vRecap(){
   const m=S.f.rm||monthKey();const rows=recapCalc(m);const ar=recapArrets(m);
   const T=(k)=>rows.reduce((a,o)=>a+k(o),0);
   return `<div class="toolbar"><div style="display:flex;gap:8px;align-items:center"><button class="btn sm" data-act="rmMove" data-d="-1" aria-label="Mois précédent">‹</button><b style="min-width:150px;text-align:center">${esc(mName(m))}</b><button class="btn sm" data-act="rmMove" data-d="1" aria-label="Mois suivant">›</button></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="newConge">${ico('plus')} Saisir une absence / un arrêt</button><button class="btn pri" data-act="recapPdf">${ico('dl')} Télécharger le PDF</button></div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="newConge">${ico('plus')} Saisir une absence / un arrêt</button>${canPdf()?`<button class="btn pri" data-act="recapPdf">${ico('dl')} Télécharger le PDF</button>`:''}</div></div>
    <div class="note info" style="margin-top:10px">Les heures viennent du planning de l’équipe (jours fériés et absences validées déduits). Ajoutez les ajustements et les heures supplémentaires avec « Modifier ».</div>
    <section class="card"><h2>Heures</h2><div class="rtw"><table class="rtb"><thead><tr><th>Salarié</th><th>Travaillées (planning)</th><th>Ajustement</th><th>Total retenu</th><th>HS 25 %</th><th>HS 50 %</th><th>Fériés chômés</th><th></th></tr></thead><tbody>${rows.map(o=>`<tr><td><b>${esc(o.p.n)}</b>${o.adj.note?`<div class="sub">${esc(o.adj.note)}</div>`:''}</td><td>${fh(o.work)}</td><td>${(+o.adj.aj||0)?fnum(+o.adj.aj)+' h':'—'}</td><td><b>${fh(o.total)}</b></td><td>${(+o.adj.hs25||0)?fnum(+o.adj.hs25)+' h':'—'}</td><td>${(+o.adj.hs50||0)?fnum(+o.adj.hs50)+' h':'—'}</td><td>${o.ferie?fh(o.ferie):'—'}</td><td><button class="btn sm" data-act="recapEdit" data-k="${esc(o.key)}">Modifier</button></td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td>${fh(T(o=>o.work))}</td><td></td><td>${fh(T(o=>o.total))}</td><td>${fnum(T(o=>+o.adj.hs25||0))} h</td><td>${fnum(T(o=>+o.adj.hs50||0))} h</td><td>${fh(T(o=>o.ferie))}</td><td></td></tr></tfoot></table></div></section>
    <section class="card"><h2>Absences (jours habituellement travaillés)</h2><div class="rtw"><table class="rtb"><thead><tr><th>Salarié</th>${Object.keys(RLBL).map(k=>`<th>${RLBL[k]}</th>`).join('')}</tr></thead><tbody>${rows.map(o=>`<tr><td><b>${esc(o.p.n)}</b></td>${Object.keys(RLBL).map(k=>`<td>${o.abs[k]?o.abs[k]+' j':'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
@@ -2767,9 +2764,9 @@ function render(){
   const ae=document.activeElement;
   if(ae&&ae.id==='pq'&&S.view==='perim'){const pl=$('#perimList');if(pl)pl.innerHTML=perimList();return}
   if(ae&&ae.id==='q'&&S.view==='documents'){const dl_=$('#docList');if(dl_)dl_.innerHTML=docList();return}
-  const rem=reminders();const m=monthKey();
+  const rem=reminders().filter(x=>!HIDDEN.includes(x.go));const m=monthKey();
   const counts={passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,perim:perimHot(),conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0};
-  $('#nav').innerHTML=Object.keys(VIEWS).map(k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='perim'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`).join('');
+  $('#nav').innerHTML=Object.keys(VIEWS).filter(k=>!HIDDEN.includes(k)).map(k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='perim'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`).join('');
   $('#ttl').textContent=VIEWS[S.view][0];
   {const nn=(counts.passation||0)+(counts.conges||0);document.title=(nn?'('+nn+') ':'')+'PharmaManager'}
   $('#bell').innerHTML=ico('bell')+(rem.length?`<span class="b">${rem.length}</span>`:'');
@@ -2905,7 +2902,7 @@ const A={
       if(v.del){await db.doc('perim/'+l.id).delete();log('perim','a supprimé le lot « '+l.nom+' »');return}
       await db.doc('perim/'+l.id).update({nom:v.nom.trim(),lot:v.lot.trim(),exp:v.exp,z:v.z,ph:v.ph,ctrl:Date.now()});log('perim','a modifié le lot « '+v.nom.trim()+' »')},'Lot enregistré'))},
   rmMove(d){const n=+d.d;const cur=S.f.rm||monthKey();const[y,m]=cur.split('-').map(Number);S.f.rm=monthKey(new Date(y,m-1+n,1));render()},
-  recapPdf(){const m=S.f.rm||monthKey();W(async()=>{const b=await recapPDF(m);await dlFile('recap-comptable-'+m+'.pdf',b)},'PDF prêt')},
+  recapPdf(){if(!canPdf())return;const m=S.f.rm||monthKey();W(async()=>{const b=await recapPDF(m);await dlFile('recap-comptable-'+m+'.pdf',b)},'PDF prêt')},
   recapEdit(d){const m=S.f.rm||monthKey();const o=recapCalc(m).find(x=>x.key===d.k);if(!o)return;
     modalForm('Ajustements : '+o.p.n+' ('+mName(m)+')',[{n:'aj',l:'Ajustement des heures travaillées (+ ou − heures, facultatif)',t:'number',step:'0.25'},{row:[{n:'hs25',l:'Heures supplémentaires à 25 %',t:'number',step:'0.25'},{n:'hs50',l:'Heures supplémentaires à 50 %',t:'number',step:'0.25'}]},{n:'note',l:'Commentaire pour le comptable',t:'area',r:3}],o.adj,v=>W(async()=>{
       const cur=S.recap.find(r=>r.id===m)||{};const adj=Object.assign({},cur.adj||{});adj[o.key]={aj:+v.aj||0,hs25:+v.hs25||0,hs50:+v.hs50||0,note:String(v.note||'').trim()};
@@ -2980,8 +2977,8 @@ const A={
     try{await db.doc('staff/'+id).set({nom,role:'admin',resp:'Titulaire',valideConges:true,salt,hash:await hashPin(p,salt),n:p.length,actif:true,created:Date.now()});S.staff[id]={nom,role:'admin',actif:true};LK.err='';enter(id)}catch(e){LK.err='Création impossible. Vérifiez vos droits.';renderLock()}},
   newStaff(){modalForm('Ajouter un collaborateur',[{n:'nom',l:'Nom et prénom',req:1},{n:'role',l:'Rôle',t:'select',o:Object.entries(ROLES)},{n:'resp',l:'Responsabilités (texte libre)',t:'area',r:2},{n:'valideConges',l:'Peut valider les demandes de congés',t:'check'},...PINF],{role:'preparateur'},v=>W(async()=>{
     const salt=newSalt(),id='s'+Date.now().toString(36);await db.doc('staff/'+id).set({nom:v.nom.trim(),role:v.role,resp:v.resp,valideConges:v.valideConges,salt,hash:await hashPin(v.pin,salt),n:v.pin.length,actif:true,created:Date.now()});log('staff','a ajouté le collaborateur « '+v.nom+' »')},'Collaborateur ajouté'),{ok:'Ajouter',validate:pinVal})},
-  editStaff(d){const st=S.staff[d.id];modalForm('Modifier '+st.nom,[{n:'nom',l:'Nom et prénom',req:1},{n:'role',l:'Rôle',t:'select',o:Object.entries(ROLES)},{n:'resp',l:'Responsabilités',t:'area',r:2},{n:'droitCP',l:'Droit annuel aux congés payés (jours ouvrables)',t:'number'},{n:'valideConges',l:'Peut valider les demandes de congés',t:'check'},{n:'actif',l:'Collaborateur actif (peut se connecter)',t:'check'}],{nom:st.nom,role:st.role,resp:st.resp||'',actif:st.actif!==false,droitCP:st.droitCP==null?30:st.droitCP,valideConges:!!st.valideConges},v=>W(async()=>{
-    await db.doc('staff/'+d.id).update({nom:v.nom.trim(),role:v.role,resp:v.resp,actif:v.actif,droitCP:v.droitCP===''?30:v.droitCP,valideConges:v.valideConges});log('staff','a modifié le profil de '+v.nom)},'Profil enregistré'),{validate:v=>{const ad=staffIds().filter(k=>roleOf(k)==='admin');return ad.length===1&&ad[0]===d.id&&(v.role!=='admin'||!v.actif)?'Il doit rester au moins un administrateur actif.':''}})},
+  editStaff(d){const st=S.staff[d.id];modalForm('Modifier '+st.nom,[{n:'nom',l:'Nom et prénom',req:1},{n:'role',l:'Rôle',t:'select',o:Object.entries(ROLES)},{n:'resp',l:'Responsabilités',t:'area',r:2},{n:'droitCP',l:'Droit annuel aux congés payés (jours ouvrables)',t:'number'},{n:'valideConges',l:'Peut valider les demandes de congés',t:'check'},{n:'noPdf',l:'Interdire le téléchargement du PDF du récap comptable',t:'check'},{n:'actif',l:'Collaborateur actif (peut se connecter)',t:'check'}],{noPdf:!!st.noPdf,nom:st.nom,role:st.role,resp:st.resp||'',actif:st.actif!==false,droitCP:st.droitCP==null?30:st.droitCP,valideConges:!!st.valideConges},v=>W(async()=>{
+    await db.doc('staff/'+d.id).update({nom:v.nom.trim(),role:v.role,resp:v.resp,actif:v.actif,droitCP:v.droitCP===''?30:v.droitCP,valideConges:v.valideConges,noPdf:!!v.noPdf});log('staff','a modifié le profil de '+v.nom)},'Profil enregistré'),{validate:v=>{const ad=staffIds().filter(k=>roleOf(k)==='admin');return ad.length===1&&ad[0]===d.id&&(v.role!=='admin'||!v.actif)?'Il doit rester au moins un administrateur actif.':''}})},
   resetPin(d){modalForm('Nouveau code pour '+nm(d.id),PINF,{},v=>W(async()=>{const salt=newSalt();await db.doc('staff/'+d.id).update({salt,hash:await hashPin(v.pin,salt),n:v.pin.length});log('staff','a réinitialisé le code de '+nm(d.id))},'Code modifié'),{validate:pinVal,ok:'Enregistrer le code'})},
   changePin(){const st=S.staff[uid];if(!st)return;modalForm('Changer mon code',[{n:'cur',l:'Code actuel',t:'password',pat:'\\d{4,6}',req:1},...PINF],{},async v=>{
     if(await hashPin(v.cur,st.salt)!==st.hash){toast('Le code actuel est incorrect.','err');return}
