@@ -2617,7 +2617,6 @@ function recapCalc(m){
 function recapArrets(m){const[y,mo]=m.split('-').map(Number);const a=m+'-01',b=m+'-'+pad(new Date(y,mo,0).getDate());
   return S.conges.filter(c=>c.statut==='valide'&&(c.type==='Arrêt maladie'||c.type==='Accident du travail')&&c.debut<=b&&c.fin>=a).sort((x,z)=>x.debut.localeCompare(z.debut))}
 function vRecap(){
-  if(!canValid())return '<div class="empty">Cette page est réservée aux personnes qui valident les congés.</div>';
   const m=S.f.rm||monthKey();const rows=recapCalc(m);const ar=recapArrets(m);
   const T=(k)=>rows.reduce((a,o)=>a+k(o),0);
   return `<div class="toolbar"><div style="display:flex;gap:8px;align-items:center"><button class="btn sm" data-act="rmMove" data-d="-1" aria-label="Mois précédent">‹</button><b style="min-width:150px;text-align:center">${esc(mName(m))}</b><button class="btn sm" data-act="rmMove" data-d="1" aria-label="Mois suivant">›</button></div>
@@ -2770,7 +2769,7 @@ function render(){
   if(ae&&ae.id==='q'&&S.view==='documents'){const dl_=$('#docList');if(dl_)dl_.innerHTML=docList();return}
   const rem=reminders();const m=monthKey();
   const counts={passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,perim:perimHot(),conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0};
-  $('#nav').innerHTML=Object.keys(VIEWS).filter(k=>k!=='recap'||canValid()).map(k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='perim'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`).join('');
+  $('#nav').innerHTML=Object.keys(VIEWS).map(k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='perim'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`).join('');
   $('#ttl').textContent=VIEWS[S.view][0];
   {const nn=(counts.passation||0)+(counts.conges||0);document.title=(nn?'('+nn+') ':'')+'PharmaManager'}
   $('#bell').innerHTML=ico('bell')+(rem.length?`<span class="b">${rem.length}</span>`:'');
@@ -2907,7 +2906,7 @@ const A={
       await db.doc('perim/'+l.id).update({nom:v.nom.trim(),lot:v.lot.trim(),exp:v.exp,z:v.z,ph:v.ph,ctrl:Date.now()});log('perim','a modifié le lot « '+v.nom.trim()+' »')},'Lot enregistré'))},
   rmMove(d){const n=+d.d;const cur=S.f.rm||monthKey();const[y,m]=cur.split('-').map(Number);S.f.rm=monthKey(new Date(y,m-1+n,1));render()},
   recapPdf(){const m=S.f.rm||monthKey();W(async()=>{const b=await recapPDF(m);await dlFile('recap-comptable-'+m+'.pdf',b)},'PDF prêt')},
-  recapEdit(d){if(!canValid())return;const m=S.f.rm||monthKey();const o=recapCalc(m).find(x=>x.key===d.k);if(!o)return;
+  recapEdit(d){const m=S.f.rm||monthKey();const o=recapCalc(m).find(x=>x.key===d.k);if(!o)return;
     modalForm('Ajustements : '+o.p.n+' ('+mName(m)+')',[{n:'aj',l:'Ajustement des heures travaillées (+ ou − heures, facultatif)',t:'number',step:'0.25'},{row:[{n:'hs25',l:'Heures supplémentaires à 25 %',t:'number',step:'0.25'},{n:'hs50',l:'Heures supplémentaires à 50 %',t:'number',step:'0.25'}]},{n:'note',l:'Commentaire pour le comptable',t:'area',r:3}],o.adj,v=>W(async()=>{
       const cur=S.recap.find(r=>r.id===m)||{};const adj=Object.assign({},cur.adj||{});adj[o.key]={aj:+v.aj||0,hs25:+v.hs25||0,hs50:+v.hs50||0,note:String(v.note||'').trim()};
       await db.doc('recap/'+m).set({adj,ts:Date.now(),by:uid});log('recap','a modifié le récapitulatif de '+mName(m)+' pour '+o.p.n)},'Enregistré'))},
