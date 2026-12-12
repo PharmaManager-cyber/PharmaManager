@@ -187,6 +187,7 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
 .pz:focus-visible{outline:3px solid var(--navy);outline-offset:-3px}
 .mtask{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;font:inherit;color:inherit}
 .mtask:last-child{border-bottom:0}.mtask input{width:22px;height:22px;flex:none;accent-color:var(--green)}.mtask .mt{flex:1}.mtask.dn .mt{text-decoration:line-through;color:var(--muted)}
+.rtw{overflow-x:auto}.rtb{width:100%;border-collapse:collapse;font-size:13px}.rtb th,.rtb td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.rtb th:first-child,.rtb td:first-child{text-align:left}.rtb th{font-size:12px;color:var(--muted);font-weight:600}.rtb tfoot td{font-weight:700}
 .planw{overflow-x:auto;border:2px solid var(--line);border-radius:14px;background:var(--card)}.plansvg{display:block;width:100%;min-width:820px;height:auto;font-family:var(--font)}
 .plansvg .zg{cursor:pointer;outline:none}.plansvg .zo{stroke:#3b4a60;stroke-linecap:butt}.plansvg .zs{stroke-linecap:butt;transition:stroke .15s}.plansvg .zs.none{stroke:#e0555a}.plansvg .zs.ok{stroke:#2fae78}.plansvg .zs.na{stroke:var(--line)}.plansvg .zp{stroke:url(#ppr);stroke-opacity:.35;stroke-linecap:butt}.plansvg .zc{stroke-opacity:0;stroke:#fff;stroke-opacity:.55;stroke-width:1.5;stroke-dasharray:16 12;stroke-linecap:butt;fill:none}
 .plansvg .zt{font-size:15px;font-weight:700;fill:#1c2a3f}.plansvg .zl{fill:#fff;fill-opacity:.94;stroke:#9aa8bd;stroke-width:1.2;filter:drop-shadow(0 1px 1px rgba(11,27,51,.25))}.plansvg .zg.none .zl{stroke:#d1474d;stroke-width:1.8}.plansvg .zg.ok .zl{fill:#e7f7ef;stroke:#1f9b68;stroke-width:1.8}.plansvg .zg.ok .zt{fill:#14804f;font-weight:800}
@@ -1846,7 +1847,7 @@ var qrcode = function() {
 /* ---------- utilitaires ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={alert:'M12 3l10 18H2z M12 10v5 M12 18h.01',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',flask:'M9 3h6 M10 3v6L5 19a1.5 1.5 0 0 0 1.4 2h11.2a1.5 1.5 0 0 0 1.4-2L14 9V3 M7.5 15h9',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+const P={doc2:'M6 2h9l5 5v15H6z M14 2v6h6 M9 13h6 M9 17h6',alert:'M12 3l10 18H2z M12 10v5 M12 18h.01',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',flask:'M9 3h6 M10 3v6L5 19a1.5 1.5 0 0 0 1.4 2h11.2a1.5 1.5 0 0 0 1.4-2L14 9V3 M7.5 15h9',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
  book:'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z',
  pkg:'M21 8 12 3 3 8v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8',
  list:'M9 6h11 M9 12h11 M9 18h11 M3.5 6l1.5 1.5L7.5 5 M3.5 12l1.5 1.5 2.5-2.5 M3.5 18l1.5 1.5 2.5-2.5',
@@ -1878,18 +1879,18 @@ const ferie=ds=>feries(+ds.slice(0,4))[ds]||'';
 function nextFerie(){const td=todayStr();const y=+td.slice(0,4);const l=Object.entries(Object.assign({},feries(y),feries(y+1))).filter(([d])=>d>=td).sort((a,b)=>a[0].localeCompare(b[0]));return l[0]||null}
 function ouvr(deb,fin,from,to){const a=pd(deb>from?deb:from),b=pd(fin<to?fin:to);let n=0;for(let d=a;d<=b;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))if(d.getDay()!==0&&!ferie(ymd(d)))n++;return n}
 function exercice(){const n=new Date();const y=n.getMonth()>=5?n.getFullYear():n.getFullYear()-1;return[y+'-06-01',(y+1)+'-05-31']}
-const CTYPES=['Congés payés','Récupération','Sans solde','Absence autre'];
+const CTYPES=['Congés payés','Récupération','Sans solde','Arrêt maladie','Accident du travail','Absence autre'];
 const pill=(c,t)=>`<span class="pill p-${c}">${esc(t)}</span>`;
 
 /* ---------- état ---------- */
-const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,lay:null,pf:[],perim:[],perimArch:[],plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
+const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,lay:null,pf:[],perim:[],perimArch:[],recap:[],plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
   prefs:{passation:true,rupture:true,deadline:true,done:true,mensuel:true,temp:true,lastSeen:0},
   names:{},staff:{},cfgO:{},loaded:{},f:{pass:'open',cmd:'actif',pat:'open',mois:monthKey(),cat:'all',q:''}};
 let db,user,dl,uid=null,pid=null,isAdmin=false,canPat=false,platAdmin=false,canW=true,ready=false;
-const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],commandes:['Commandes & ruptures','pkg'],perim:['Péremptions','alert'],biofrance:['Bon de commande Biofrance Synlab','flask'],menage:['Plan de la pharmacie','map'],
+const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],commandes:['Commandes & ruptures','pkg'],perim:['Péremptions','alert'],recap:['Récapitulatif pour le comptable','doc2'],biofrance:['Bon de commande Biofrance Synlab','flask'],menage:['Plan de la pharmacie','map'],
  taches:['Tâches mensuelles et trimestrielles','list'],temperatures:['Températures','thermo'],patients:['Informations patients','user'],
  documents:['Documents & procédures','folder'],conges:['Congés & absences','cal'],planning:['Planning de l’équipe','clock'],garde:['Pharmacie de garde','shield'],equipe:['Équipe','users'],parametres:['Paramètres','sliders']};
-const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',perim:'Péremptions',biofrance:'Biofrance Synlab',menage:'Plan & ménage',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
+const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',perim:'Péremptions',recap:'Récap comptable',biofrance:'Biofrance Synlab',menage:'Plan & ménage',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
 const staffIds=()=>Object.keys(S.staff).filter(k=>S.staff[k].actif!==false).sort((a,b)=>S.staff[a].nom.localeCompare(S.staff[b].nom,'fr'));
 const nm=id=>(S.staff[id]&&S.staff[id].nom)||S.names[id]||(id==='__admin'?'Administrateur':'Un collègue');
 const ini=n=>(n||'?').split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
@@ -2595,6 +2596,70 @@ async function perimImport(){
    log('perim','a importé '+out.length+' lot(s) ('+PZ[z]+')');
    msg.innerHTML='<b>'+out.length+' lot'+(out.length>1?'s':'')+' ajouté'+(out.length>1?'s':'')+'</b>'+(dupe?', '+dupe+' déjà présent'+(dupe>1?'s':''):'')+(skip?', '+skip+' ligne(s) ignorée(s) (date manquante)':'')+(refN?'. Référentiel : '+refN+' produits.':'.')
   }catch(e){console.error(e);msg.textContent='Import impossible : '+(e.message||'fichier illisible')}}
+
+/* ---------- récapitulatif mensuel pour le comptable ---------- */
+const RTYPES={'Congés payés':'cp','Récupération':'rec','Sans solde':'ss','Absence autre':'aut','Arrêt maladie':'mal','Accident du travail':'at'};
+const RLBL={cp:'Congés payés',rec:'Récupération',ss:'Sans solde',aut:'Autre absence',mal:'Arrêt maladie',at:'Accident du travail'};
+function planX(p,ds){const dow=pd(ds).getDay();if(dow===0)return '';let x=(p.j&&p.j[dow])||'';
+  if(p.altRef&&p.alt&&p.alt[dow]){const w=Math.round((pd(weekStart(ds))-pd(weekStart(p.altRef)))/(7*DAY));if(w%2===0)x=p.alt[dow]}return x}
+const mName=m=>{const[y,mo]=m.split('-').map(Number);const t=new Date(y,mo-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1)};
+const fnum=n=>(Math.round(n*100)/100).toString().replace('.',',');
+function recapCalc(m){
+  const[y,mo]=m.split('-').map(Number);const n=new Date(y,mo,0).getDate();const adj=((S.recap.find(r=>r.id===m)||{}).adj)||{};
+  return planRows().map(p=>{
+    const sid=planStaff(p),key=norm(p.n);const o={p,key,sid,work:0,wdays:0,ferie:0,abs:{cp:0,rec:0,ss:0,aut:0,mal:0,at:0},absH:{cp:0,rec:0,ss:0,aut:0,mal:0,at:0},adj:Object.assign({aj:0,hs25:0,hs50:0,note:''},adj[key]||{})};
+    for(let d=1;d<=n;d++){const ds=m+'-'+pad(d);const x=planX(p,ds);const h=/[ée]cole/i.test(x)?0:planHours(x);if(!h)continue;
+      if(ferie(ds)){o.ferie+=h;continue}
+      const c=sid&&S.conges.find(c=>c.statut==='valide'&&c.staff===sid&&c.debut<=ds&&ds<=c.fin);
+      if(c){const t=RTYPES[c.type]||'aut';o.abs[t]++;o.absH[t]+=h;continue}
+      o.work+=h;o.wdays++}
+    o.total=o.work+(+o.adj.aj||0);return o})}
+function recapArrets(m){const[y,mo]=m.split('-').map(Number);const a=m+'-01',b=m+'-'+pad(new Date(y,mo,0).getDate());
+  return S.conges.filter(c=>c.statut==='valide'&&(c.type==='Arrêt maladie'||c.type==='Accident du travail')&&c.debut<=b&&c.fin>=a).sort((x,z)=>x.debut.localeCompare(z.debut))}
+function vRecap(){
+  if(!canValid())return '<div class="empty">Cette page est réservée aux personnes qui valident les congés.</div>';
+  const m=S.f.rm||monthKey();const rows=recapCalc(m);const ar=recapArrets(m);
+  const T=(k)=>rows.reduce((a,o)=>a+k(o),0);
+  return `<div class="toolbar"><div style="display:flex;gap:8px;align-items:center"><button class="btn sm" data-act="rmMove" data-d="-1" aria-label="Mois précédent">‹</button><b style="min-width:150px;text-align:center">${esc(mName(m))}</b><button class="btn sm" data-act="rmMove" data-d="1" aria-label="Mois suivant">›</button></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="newConge">${ico('plus')} Saisir une absence / un arrêt</button><button class="btn pri" data-act="recapPdf">${ico('dl')} Télécharger le PDF</button></div></div>
+   <div class="note info" style="margin-top:10px">Les heures viennent du planning de l’équipe (jours fériés et absences validées déduits). Ajoutez les ajustements et les heures supplémentaires avec « Modifier ».</div>
+   <section class="card"><h2>Heures</h2><div class="rtw"><table class="rtb"><thead><tr><th>Salarié</th><th>Travaillées (planning)</th><th>Ajustement</th><th>Total retenu</th><th>HS 25 %</th><th>HS 50 %</th><th>Fériés chômés</th><th></th></tr></thead><tbody>${rows.map(o=>`<tr><td><b>${esc(o.p.n)}</b>${o.adj.note?`<div class="sub">${esc(o.adj.note)}</div>`:''}</td><td>${fh(o.work)}</td><td>${(+o.adj.aj||0)?fnum(+o.adj.aj)+' h':'—'}</td><td><b>${fh(o.total)}</b></td><td>${(+o.adj.hs25||0)?fnum(+o.adj.hs25)+' h':'—'}</td><td>${(+o.adj.hs50||0)?fnum(+o.adj.hs50)+' h':'—'}</td><td>${o.ferie?fh(o.ferie):'—'}</td><td><button class="btn sm" data-act="recapEdit" data-k="${esc(o.key)}">Modifier</button></td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td>${fh(T(o=>o.work))}</td><td></td><td>${fh(T(o=>o.total))}</td><td>${fnum(T(o=>+o.adj.hs25||0))} h</td><td>${fnum(T(o=>+o.adj.hs50||0))} h</td><td>${fh(T(o=>o.ferie))}</td><td></td></tr></tfoot></table></div></section>
+   <section class="card"><h2>Absences (jours habituellement travaillés)</h2><div class="rtw"><table class="rtb"><thead><tr><th>Salarié</th>${Object.keys(RLBL).map(k=>`<th>${RLBL[k]}</th>`).join('')}</tr></thead><tbody>${rows.map(o=>`<tr><td><b>${esc(o.p.n)}</b></td>${Object.keys(RLBL).map(k=>`<td>${o.abs[k]?o.abs[k]+' j':'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
+   <section class="card"><h2>Arrêts de travail du mois</h2>${ar.length?`<div class="list">${ar.map(c=>`<div class="item"><div class="mn"><div class="tt">${esc(nm(c.staff))}</div><div class="sub">${esc(c.type)} · du ${fdate(c.debut)} au ${fdate(c.fin)}${c.note?' · '+esc(c.note):''}</div></div></div>`).join('')}</div>`:'<div class="empty">Aucun arrêt de travail ce mois-ci. Saisissez-en un avec le bouton ci-dessus (type « Arrêt maladie » ou « Accident du travail »).</div>'}</section>`}
+async function loadPDF(){
+  const ld=u=>new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=()=>ko(new Error('pdf'));document.head.appendChild(sc)});
+  if(!(window.jspdf&&window.jspdf.jsPDF))await ld('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  if(!window.jspdf.jsPDF.API.autoTable)await ld('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js');
+  return window.jspdf.jsPDF}
+const pdfT=t=>String(t==null?'':t).replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/[^\x09\x0a\x0d\x20-\xff]/g,'');
+async function recapPDF(m){
+  const J=await loadPDF();const doc=new J({unit:'mm',format:'a4'});const rows=recapCalc(m);const ar=recapArrets(m);const nmP=pdfT(S.cfgO.nom||'Pharmacie de Glageon');
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(nmP,14,16);
+  doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text(pdfT('Récapitulatif mensuel pour le cabinet comptable'),14,23);
+  doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text(pdfT(mName(m)),14,32);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(100);doc.text(pdfT('Édité le '+fdate(todayStr())+' par '+nm(uid)),14,38);doc.setTextColor(0);
+  const hs=h=>pdfT(fnum(h)+' h');
+  const th=(t)=>({content:pdfT(t),styles:{halign:'right'}});
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Heures',14,47);
+  doc.autoTable({startY:50,head:[[pdfT('Salarié'),th('Travaillées (planning)'),th('Ajustement'),th('Total retenu'),th('HS 25 %'),th('HS 50 %'),th('Fériés chômés')]],
+    body:rows.map(o=>[pdfT(o.p.n),hs(o.work),(+o.adj.aj||0)?hs(+o.adj.aj):'-',hs(o.total),(+o.adj.hs25||0)?hs(+o.adj.hs25):'-',(+o.adj.hs50||0)?hs(+o.adj.hs50):'-',o.ferie?hs(o.ferie):'-']),
+    foot:[['Total'].concat([hs(rows.reduce((a,o)=>a+o.work,0)),'',hs(rows.reduce((a,o)=>a+o.total,0)),hs(rows.reduce((a,o)=>a+(+o.adj.hs25||0),0)),hs(rows.reduce((a,o)=>a+(+o.adj.hs50||0),0)),hs(rows.reduce((a,o)=>a+o.ferie,0))].map(t=>({content:t,styles:{halign:'right'}})))],
+    styles:{fontSize:9,cellPadding:2},headStyles:{fillColor:[11,37,69]},footStyles:{fillColor:[230,236,245],textColor:0},columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right',fontStyle:'bold'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right'}}});
+  let y=doc.lastAutoTable.finalY+10;
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(pdfT('Absences (jours habituellement travaillés)'),14,y);
+  const keys=Object.keys(RLBL);
+  doc.autoTable({startY:y+3,head:[[pdfT('Salarié')].concat(keys.map(k=>({content:pdfT(RLBL[k]),styles:{halign:'right'}})))],body:rows.map(o=>[pdfT(o.p.n)].concat(keys.map(k=>o.abs[k]?o.abs[k]+' j':'-'))),styles:{fontSize:9,cellPadding:2},headStyles:{fillColor:[11,37,69]},columnStyles:Object.fromEntries(keys.map((k,i)=>[i+1,{halign:'right'}]))});
+  y=doc.lastAutoTable.finalY+10;
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(pdfT('Arrêts de travail du mois'),14,y);
+  if(ar.length)doc.autoTable({startY:y+3,head:[[pdfT('Salarié'),'Type','Du','Au',pdfT('Commentaire')]],body:ar.map(c=>[pdfT(nm(c.staff)),pdfT(c.type),fdate(c.debut),fdate(c.fin),pdfT(c.note||'')]),styles:{fontSize:9,cellPadding:2},headStyles:{fillColor:[11,37,69]}});
+  else{doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Aucun arret de travail ce mois-ci.',14,y+7)}
+  y=(ar.length?doc.lastAutoTable.finalY:y+7)+10;
+  const notes=rows.filter(o=>o.adj.note);
+  if(notes.length){if(y>250){doc.addPage();y=20}doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Commentaires',14,y);doc.setFont('helvetica','normal');doc.setFontSize(9);y+=6;notes.forEach(o=>{const t=doc.splitTextToSize(pdfT(o.p.n+' : '+o.adj.note),180);if(y+t.length*5>280){doc.addPage();y=20}doc.text(t,14,y);y+=t.length*5+1});y+=6}
+  if(y>260){doc.addPage();y=30}
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(pdfT('Les heures travaillées sont calculées d\'après le planning de l\'équipe, hors jours fériés et absences.'),14,y);
+  doc.text(pdfT('Fait à Glageon, le '+fdate(todayStr())),14,y+14);doc.text('Signature :',130,y+14);
+  return doc.output('blob')}
 /* ---------- ruptures à anticiper (top 100 des ventes + liste ANSM) ---------- */
 const norm=t=>String(t==null?'':t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9.,\/ ]+/g,' ').replace(/\s+/g,' ').trim();
 const STOP=new Set('mg ml ui mcg boite cpr cp comprime comprimes gelule gelules sol solution buv buvable inj injectable sachet sachets pellicule pellicules film dispersible orodispersible effervescent pour de du la le les des et en au flacon tube creme gel pommade suspension poudre sirop collyre unidose ampoule amp stylo seringue dose doses adulte adultes enfant enfants nourrisson generique gen biogaran teva sandoz arrow mylan viatris zentiva cristers zydus almus ratiopharm accord evolugen substipharm qualimed alter sanofi opella lab laboratoires maj action requise nouveau'.split(' '));
@@ -2697,7 +2762,7 @@ function impMap(){
 }
 const stOf=t=>{const n=norm(t);return /remise/.test(n)?'remise':/arret/.test(n)?'arret':/tension/.test(n)?'tension':/risque/.test(n)?'risque':/rupture/.test(n)?'rupture':''};
 
-const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,perim:vPerim,biofrance:vBiofrance,menage:vMenage,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
+const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,perim:vPerim,recap:vRecap,biofrance:vBiofrance,menage:vMenage,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
 function render(){
   if(!ready||!uid)return;
   const ae=document.activeElement;
@@ -2705,7 +2770,7 @@ function render(){
   if(ae&&ae.id==='q'&&S.view==='documents'){const dl_=$('#docList');if(dl_)dl_.innerHTML=docList();return}
   const rem=reminders();const m=monthKey();
   const counts={passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,perim:perimHot(),conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0};
-  $('#nav').innerHTML=Object.keys(VIEWS).map(k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='perim'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`).join('');
+  $('#nav').innerHTML=Object.keys(VIEWS).filter(k=>k!=='recap'||canValid()).map(k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='perim'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`).join('');
   $('#ttl').textContent=VIEWS[S.view][0];
   {const nn=(counts.passation||0)+(counts.conges||0);document.title=(nn?'('+nn+') ':'')+'PharmaManager'}
   $('#bell').innerHTML=ico('bell')+(rem.length?`<span class="b">${rem.length}</span>`:'');
@@ -2840,6 +2905,12 @@ const A={
     modalForm('Modifier le lot',[{n:'nom',l:'Nom du produit',req:1},{row:[{n:'lot',l:'N° de lot'},{n:'exp',l:'Date de péremption',t:'date',req:1}]},{row:[{n:'z',l:'Stock',t:'select',o:[['derriere','Derrière'],['devant','Devant']]},{n:'ph',l:'Pharmagreen',t:'select',o:PHOPT}]},{n:'del',l:'Supprimer ce lot (erreur de saisie)',t:'check'}],l,v=>W(async()=>{
       if(v.del){await db.doc('perim/'+l.id).delete();log('perim','a supprimé le lot « '+l.nom+' »');return}
       await db.doc('perim/'+l.id).update({nom:v.nom.trim(),lot:v.lot.trim(),exp:v.exp,z:v.z,ph:v.ph,ctrl:Date.now()});log('perim','a modifié le lot « '+v.nom.trim()+' »')},'Lot enregistré'))},
+  rmMove(d){const n=+d.d;const cur=S.f.rm||monthKey();const[y,m]=cur.split('-').map(Number);S.f.rm=monthKey(new Date(y,m-1+n,1));render()},
+  recapPdf(){const m=S.f.rm||monthKey();W(async()=>{const b=await recapPDF(m);await dlFile('recap-comptable-'+m+'.pdf',b)},'PDF prêt')},
+  recapEdit(d){if(!canValid())return;const m=S.f.rm||monthKey();const o=recapCalc(m).find(x=>x.key===d.k);if(!o)return;
+    modalForm('Ajustements : '+o.p.n+' ('+mName(m)+')',[{n:'aj',l:'Ajustement des heures travaillées (+ ou − heures, facultatif)',t:'number',step:'0.25'},{row:[{n:'hs25',l:'Heures supplémentaires à 25 %',t:'number',step:'0.25'},{n:'hs50',l:'Heures supplémentaires à 50 %',t:'number',step:'0.25'}]},{n:'note',l:'Commentaire pour le comptable',t:'area',r:3}],o.adj,v=>W(async()=>{
+      const cur=S.recap.find(r=>r.id===m)||{};const adj=Object.assign({},cur.adj||{});adj[o.key]={aj:+v.aj||0,hs25:+v.hs25||0,hs50:+v.hs50||0,note:String(v.note||'').trim()};
+      await db.doc('recap/'+m).set({adj,ts:Date.now(),by:uid});log('recap','a modifié le récapitulatif de '+mName(m)+' pour '+o.p.n)},'Enregistré'))},
   zoneOpen(d){const z=layZones().find(x=>x.id===d.z);if(z&&z.taches.length===1)return A.pfTog({z:z.id,t:tId(z.taches[0])});zoneModal(d.z)},
   pfTog(d){const z=layZones().find(x=>x.id===d.z);if(!z)return;const t=z.taches.find(x=>tId(x)===d.t);if(!t)return;const id=pfId(z,t);const ex=pfm()[id];
     if(ex)S.pf=S.pf.filter(x=>x.id!==id);else S.pf=S.pf.concat([{id,z:z.id,t:tId(t),by:uid,ts:Date.now()}]);
@@ -3020,6 +3091,7 @@ async function boot(){
   subObj('cfgO',db.doc('config/officine'),d=>{S.cfgO=d||{};startIdle()});
   subObj('cfgT',db.doc('config/taches'),d=>{S.cfgT=(d&&d.items)||[]});
   subObj('plan',db.doc('config/planning'),d=>{S.plan=d});
+  sub('recap',db.collection('recap'),null);
   sub('perim',db.collection('perim').where('out','==',0),null);
   sub('perimArch',db.collection('perim').where('out','>',Date.now()-90*864e5),null);
   subObj('lay',db.doc('config/layout'),d=>{S.lay=d});
