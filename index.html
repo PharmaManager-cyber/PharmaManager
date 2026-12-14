@@ -2116,7 +2116,7 @@ const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','
  taches:['Tâches mensuelles et trimestrielles','list'],temperatures:['Températures','thermo'],patients:['Informations patients','user'],
  documents:['Documents & procédures','folder'],conges:['Congés & absences','cal'],planning:['Planning de l’équipe','clock'],garde:['Pharmacie de garde','shield'],equipe:['Équipe','users'],parametres:['Paramètres','sliders']};
 const NAVLBL={calendrier:'Calendrier',routine:'Ouverture / fermeture',comptoir:'Mode comptoir',messages:'Messages',accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',perim:'Péremptions',recap:'Récap comptable',biofrance:'Biofrance Synlab',menage:'Plan & ménage',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
-const HIDDEN=['perim','commandes','documents'];
+const HIDDEN=['perim','commandes','documents','routine'];
 const staffIds=()=>Object.keys(S.staff).filter(k=>S.staff[k].actif!==false).sort((a,b)=>S.staff[a].nom.localeCompare(S.staff[b].nom,'fr'));
 const nm=id=>(S.staff[id]&&S.staff[id].nom)||S.names[id]||(id==='__admin'?'Administrateur':'Un collègue');
 const ini=n=>(n||'?').split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
@@ -2135,6 +2135,8 @@ let AC=null;
 function beep(){try{if(S.prefs.son===false)return;AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=880;g.gain.value=.05;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+.35);o.stop(AC.currentTime+.4)}catch(e){}}
 const notifOK=()=>typeof Notification!=='undefined';
 function sysNotify(msg,tag){beep();try{if(notifOK()&&Notification.permission==='granted'&&(document.hidden||!document.hasFocus())){const n=new Notification('PharmaManager',{body:msg,tag:tag||'pm-'+Date.now(),icon:'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230b2545%27/%3E%3Cpath fill=%27%231f9d6b%27 d=%27M25 10h14v15h15v14H39v15H25V39H10V25h15z%27/%3E%3C/svg%3E'});n.onclick=()=>{try{window.focus()}catch(e){}n.close()}}}catch(e){}}
+function toastUndo(msg,fn){const t=document.createElement('div');t.className='toast';t.append(msg+' ');const b=document.createElement('button');b.className='btn sm';b.textContent='Annuler';b.style.marginLeft='8px';b.onclick=async()=>{t.remove();try{await fn();toast('Rétabli')}catch(e){toast('Impossible de rétablir.','err')}};t.appendChild(b);$('#toasts').appendChild(t);setTimeout(()=>t.remove(),9000)}
+function undoable(path,obj,label){const d=Object.assign({},obj);delete d.id;toastUndo(label,()=>db.doc(path).set(d))}
 function toast(msg,kind){if(kind==='urg')sysNotify(msg);const t=document.createElement('div');t.className='toast '+(kind||'');t.textContent=msg;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),kind==='err'?6000:5000)}
 
 /* ---------- formulaires ---------- */
@@ -2302,7 +2304,7 @@ function weekCard(){
 function apparenceCard(){const t=getTh();const pal=t.pal||'vert',mode=t.mode||'auto';
   return `<section class="card"><h2><span class="ht"><span class="hi">${ico('sliders')}</span>Apparence</span></h2><div class="sub" style="margin-bottom:6px">Couleurs de l’application</div><div class="chips">${Object.keys(PALS).map(k=>`<button class="chip" aria-pressed="${pal===k}" data-act="setPal" data-k="${k}">${PALS[k]}</button>`).join('')}</div>
    <div class="sub" style="margin:12px 0 6px">Mode</div><div class="chips">${[['auto','Automatique'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button class="chip" aria-pressed="${mode===k}" data-act="setMode" data-k="${k}">${l}</button>`).join('')}</div><div class="sub" style="margin:12px 0 6px">Taille du texte</div><div class="chips">${[['p','Petit'],['n','Normal'],['g','Grand']].map(([k,l])=>`<button class="chip" aria-pressed="${(t.fs||'n')===k}" data-act="setFs" data-k="${k}">${l}</button>`).join('')}</div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" data-act="newsOpen">${ico('bell')} Voir les nouveautés</button></div><div class="sub" style="margin-top:8px">Ces choix sont enregistrés pour votre profil sur cet appareil. Raccourcis clavier : touche G puis A (accueil), M (messages), I (infos), T (tâches), P (planning), K (calendrier), C (congés), O (ouverture/fermeture), X (mode comptoir).</div></section>`}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" data-act="newsOpen">${ico('bell')} Voir les nouveautés</button></div><div class="sub" style="margin-top:8px">Ces choix sont enregistrés pour votre profil sur cet appareil. Raccourcis clavier : touche G puis A (accueil), M (messages), I (infos), T (tâches), P (planning), K (calendrier), C (congés), X (mode comptoir).</div></section>`}
 
 let pwaEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pwaEv=e;if(S.view==='accueil')render()});
 const isStandalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -2411,7 +2413,6 @@ function vComptoir(){
     <section class="card"><h2>Présents aujourd’hui</h2>${dow===0||fe?'<div class="empty">Officine fermée.</div>':here.length?here.map(r=>`<div class="cwho"><span class="av">${esc(ini(r.p.n))}</span><b>${esc(r.p.n)}</b><span>${esc(r.d.x)}</span></div>`).join(''):'<div class="empty">Personne au planning.</div>'}</section>
     <section class="card"><h2>Infos à traiter</h2>${urg.length?urg.map(p=>`<div class="cinf ${p.urgent?'u':''}">${p.urgent?pill('red','Urgent'):''}<span>${esc(p.titre)}</span></div>`).join(''):'<div class="empty">Aucune info en attente.</div>'}</section>
     <section class="card"><h2>Tâches du jour</h2><div class="cbig">${jd}<small> / ${jr.length}</small></div><div class="bar"><i style="width:${jr.length?Math.round(jd/jr.length*100):0}%"></i></div>${jr.filter(t=>t.statut!=='done').slice(0,5).map(t=>`<div class="cinf"><span>○ ${esc(t.titre)}</span></div>`).join('')}</section>
-    <section class="card"><h2>Ouverture / fermeture</h2><div class="cinf"><span>Ouverture</span><b>${o.d}/${o.n}</b></div><div class="cinf"><span>Fermeture</span><b>${f.d}/${f.n}</b></div><button class="btn sm" data-act="go" data-v="routine" style="margin-top:8px">Ouvrir les listes</button></section>
     <section class="card cwide"><h2>À surveiller</h2>${rem.length?rem.map(x=>`<div class="cinf ${x.l==='urg'?'u':''}">${pill(x.l==='urg'?'red':x.l==='warn'?'amber':'blue',x.l==='urg'?'Urgent':x.l==='warn'?'À prévoir':'Info')}<span>${esc(x.t)}</span></div>`).join(''):'<div class="empty">Rien à signaler.</div>'}</section>
    </div></div>`}
 
@@ -2594,7 +2595,20 @@ function vEquipe(){
   <section class="card"><h2>Tâches par collaborateur · ${esc(monthLabel(m))}</h2>${ids.map(id=>{const mt=S.tach.filter(t=>t.mois===m&&t.resp===id);return mt.length?`<div class="item"><div class="mn"><div class="tt">${esc(nm(id))}</div><div class="sub">${mt.map(t=>esc(t.titre)+(t.statut==='done'?' ✓':'')).join(' · ')}</div></div></div>`:''}).join('')||'<div class="empty">Aucune tâche attribuée ce mois-ci.</div>'}</section>`;
 }
 
-function vParametres(){return apparenceCard()+vParametres0()}
+function santeCard(){
+  if(!isAdmin)return '';const td=todayStr();const gr=gardeRows();const gEnd=gr.reduce((m,r)=>{const e=r.f||r.d;return e>m?e:m},'');
+  const days=gEnd?Math.round((pd(gEnd)-pd(td))/864e5):-1;
+  const lt=S.temp.reduce((m,t)=>Math.max(m,t.ts||0),0);const tdays=lt?Math.floor((Date.now()-lt)/864e5):-1;
+  const noV=!Object.values(S.staff).some(x=>x.valideConges&&x.actif!==false);const noPdf=Object.values(S.staff).filter(x=>x.actif!==false&&!x.noPdf).length;
+  const row=(ok,l,d)=>`<div class="item"><span class="tdot ${ok===1?'':ok===0?'bad':'na'}" style="flex:none"></span><div class="mn"><div class="tt">${l}</div><div class="sub">${d}</div></div>${pill(ok===1?'green':ok===0?'red':'amber',ok===1?'OK':ok===0?'À régler':'À surveiller')}</div>`;
+  return `<section class="card"><h2><span class="ht"><span class="hi">${ico('shield')}</span>Contrôle de santé</span></h2><div class="list">
+   ${row(!gr.length?0:days<0?0:days<45?2:1,'Tableau des gardes',!gr.length?'Aucune garde chargée.':days<0?'La dernière garde connue est passée ('+fdate(gEnd)+') : rechargez le tableau.':'Couvert jusqu’au '+fdate(gEnd)+' ('+days+' jours).')}
+   ${row(tdays<0?0:tdays<=1?1:tdays<=3?2:0,'Relevés de température',tdays<0?'Aucun relevé enregistré.':tdays===0?'Dernier relevé aujourd’hui.':'Dernier relevé il y a '+tdays+' jour'+(tdays>1?'s':'')+'.')}
+   ${row(notifOK()&&Notification.permission==='granted'?1:2,'Notifications sur cet appareil',notifOK()&&Notification.permission==='granted'?'Activées.':'Non activées : les alertes n’arrivent que dans l’appli ouverte.')}
+   ${row(noV?0:1,'Validation des congés',noV?'Personne n’a le droit de valider : cochez-le dans Équipe.':'Au moins un validateur est défini.')}
+   ${row(Object.keys(S.staff).length>=2?1:2,'Équipe',Object.keys(S.staff).length+' profil'+(Object.keys(S.staff).length>1?'s':'')+' enregistré'+(Object.keys(S.staff).length>1?'s':'')+'.')}
+  </div></section>`}
+function vParametres(){return apparenceCard()+santeCard()+vParametres0()}
 function vParametres0(){
   const pr=S.prefs;const tg=(k,l)=>`<label class="tg"><span>${l}</span><input type="checkbox" data-chg="pref" data-k="${k}" ${pr[k]!==false?'checked':''}></label>`;
   return accountCard()+`<section class="card"><h2>Mes notifications</h2><div class="sub" style="margin-bottom:6px">Préférences personnelles. Les alertes s’affichent dans l’application (cloche et messages) quand elle est ouverte.</div>
@@ -2744,7 +2758,6 @@ function myDay(){
    ${it('clock','Vos horaires',esc(hrs),d&&d.t==='work'?'':'mut','planning')}
    ${it('list','Vos tâches',(mt.length+mj.length)?mt.length+mj.length+' à faire'+(late?' · '+late+' en retard':''):'Tout est fait',late?'warn':'','taches')}
    ${it('chat','Messages',un?un+' non lu'+(un>1?'s':''):'Aucun non lu',un?'warn':'mut','messages')}
-   ${it('check',r[0],r[1].d+' / '+r[1].n,r[1].d===r[1].n?'ok':'','routine')}
    ${g?it('shield','De garde',esc(g.n),gardeUs(g)?'ok':'','garde'):''}
    ${ab.length?it('cal','Absents aujourd’hui',esc(ab.join(', ')),'mut','conges'):''}
   </div></section>`}
@@ -3334,10 +3347,10 @@ setInterval(()=>{const c=document.getElementById('cclk');if(c)c.textContent=new 
 setInterval(()=>{if(S.view==='comptoir'&&uid&&!document.hidden)render()},120000);
 (function(){const f=()=>{let b=document.getElementById('offb');if(!navigator.onLine){if(!b){b=document.createElement('div');b.id='offb';b.setAttribute('role','status');b.textContent='Hors ligne : vos modifications seront envoyées au retour du réseau.';document.body.appendChild(b)}}else if(b)b.remove()};addEventListener('online',f);addEventListener('offline',f);f()})();
 const NEWS_ID='2026-12-14b';
-const NEWS=[['chat','Messagerie','Conversations façon SMS avec toute l’équipe ou un collègue : message urgent, réactions, accusés de lecture, réponses rapides, mode muet.'],['search','Recherche rapide','Ctrl+K (ou la loupe en haut) pour aller n’importe où : pages, infos, tâches, collègues.'],['cal','Calendrier de l’officine','Planning, congés, garde, fériés et tâches sur un seul mois. Touchez un jour pour le détail.'],['check','Ouverture / fermeture','Checklists signées avec nom et heure, remises à zéro chaque jour. Les titulaires peuvent modifier les listes.'],['monitor','Mode comptoir','Un grand écran pour l’arrière-boutique : heure, présents, garde, infos, tâches, alertes.'],['users','Congés : résumé du mois','Qui est absent ce mois-ci, quelles dates, combien de jours, en haut de la page.'],['home','Mobile plus confortable','Calendrier et tableaux sans défilement latéral, barre du bas avec Messages.'],['sliders','Apparence','Taille du texte (petit, normal, grand) et raccourcis clavier (G puis une lettre).']];
+const NEWS=[['chat','Messagerie','Conversations façon SMS avec toute l’équipe ou un collègue : message urgent, réactions, accusés de lecture, réponses rapides, mode muet.'],['search','Recherche rapide','Ctrl+K (ou la loupe en haut) pour aller n’importe où : pages, infos, tâches, collègues.'],['cal','Calendrier de l’officine','Planning, congés, garde, fériés et tâches sur un seul mois. Touchez un jour pour le détail.'],['monitor','Mode comptoir','Un grand écran pour l’arrière-boutique : heure, présents, garde, infos, tâches, alertes.'],['users','Congés : résumé du mois','Qui est absent ce mois-ci, quelles dates, combien de jours, en haut de la page.'],['home','Mobile plus confortable','Calendrier et tableaux sans défilement latéral, barre du bas avec Messages.'],['sliders','Apparence','Taille du texte (petit, normal, grand) et raccourcis clavier (G puis une lettre).']];
 function newsOpen(){modalView(`<h2>Nouveautés de PharmaManager</h2><div class="list">${NEWS.map(([i,t,d])=>`<div class="item" style="align-items:flex-start"><span class="hi" style="flex:none">${ico(i)}</span><div class="mn"><div class="tt">${esc(t)}</div><div class="sub" style="white-space:normal">${esc(d)}</div></div></div>`).join('')}</div><div class="mfoot"><button class="btn pri" data-act="close">C’est noté</button></div>`);try{localStorage.setItem('pm_news',NEWS_ID)}catch(e){}}
 let gKey=0;document.addEventListener('keydown',e=>{if(!uid||e.ctrlKey||e.metaKey||e.altKey)return;const tg=(e.target||{}).tagName||'';if(/INPUT|TEXTAREA|SELECT/.test(tg)||document.querySelector('.modal,#cmdk'))return;const k=e.key.toLowerCase();
-  if(gKey&&Date.now()-gKey<1300){gKey=0;const m={a:'accueil',m:'messages',i:'passation',t:'taches',p:'planning',k:'calendrier',c:'conges',o:'routine',x:'comptoir'}[k];if(m&&VIEWS[m]){e.preventDefault();A.go({v:m})}return}
+  if(gKey&&Date.now()-gKey<1300){gKey=0;const m={a:'accueil',m:'messages',i:'passation',t:'taches',p:'planning',k:'calendrier',c:'conges',x:'comptoir'}[k];if(m&&VIEWS[m]){e.preventDefault();A.go({v:m})}return}
   if(k==='g'){gKey=Date.now()}});
 function openPass(id){
   const p=S.pass.find(x=>x.id===id);if(!p)return;
@@ -3386,7 +3399,7 @@ const A={
   chatUrg(){S.f.cu=S.f.cu?0:1;const b=document.querySelector('.urgb');if(b){b.classList.toggle('on',!!S.f.cu);b.setAttribute('aria-pressed',!!S.f.cu)}},
   chatMute(){muteTog(S.f.mc||'all');render()},
   chatReact(d){const m=S.chat.find(x=>x.id===d.id);if(!m)return;const r=Object.assign({},m.r);if(r[uid]===d.e)delete r[uid];else r[uid]=d.e;W(()=>db.doc('chat/'+d.id).update({r}),'')},
-  chatDel(d){const m=S.chat.find(x=>x.id===d.id);if(!m||m.de!==uid)return;W(()=>db.doc('chat/'+d.id).delete(),'')},
+  chatDel(d){const m=S.chat.find(x=>x.id===d.id);if(!m||m.de!==uid)return;W(async()=>{await db.doc('chat/'+d.id).delete();undoable('chat/'+d.id,m,'Message supprimé.')},'')},
   go(d){S.view=d.v;location.hash=d.v;closeModal();render();window.scrollTo(0,0)},
   bell(){const r=reminders();modalView(`<h2>Notifications et rappels</h2>${list(r,'Aucune notification.',x=>`<div class="item click" data-act="go" data-v="${x.go}"><span class="pill p-${x.l==='urg'?'red':x.l==='warn'?'amber':'blue'}">${x.l==='urg'?'Urgent':x.l==='warn'?'À prévoir':'Info'}</span><div class="mn">${esc(x.t)}</div></div>`)}<div class="mfoot"><button class="btn" data-act="seen">Marquer les infos comme vues</button><button class="btn pri" data-act="close">Fermer</button></div>`)},
   seen(){W(()=>db.doc('prefs/'+uid).set(Object.assign({},S.prefs,{lastSeen:Date.now()})),'Infos marquées comme vues');closeModal()},
@@ -3425,7 +3438,7 @@ const A={
   delApp(d){const a=S.cfgTemp.find(x=>x.id===d.id);W(async()=>{await db.doc('config/temp').set({items:S.cfgTemp.filter(x=>x.id!==d.id)});log('cfg','a retiré l’appareil « '+a.nom+' »')},'Appareil supprimé')},
   newPat(){modalForm('Nouvelle information',[{n:'type',l:'Type',t:'select',o:Object.entries(PTYPES)},{n:'ref',l:'Référence interne (initiales, n° de casier) — jamais le nom complet',req:1},{n:'texte',l:'Information à transmettre',t:'area',r:4,req:1}],{},v=>W(async()=>{await db.collection('patients').add(Object.assign(v,{auteur:uid,ts:Date.now(),traite:false}));log('pat','a ajouté une information patient (réf. '+v.ref+')')},'Information enregistrée'),{intro:'Pas de données de santé identifiables dans cette version.'})},
   patTraite(d){const p=S.pat.find(x=>x.id===d.id);const on=!p.traite;W(async()=>{await db.doc('patients/'+d.id).update({traite:on,traitePar:on?uid:''});log('pat',(on?'a traité':'a rouvert')+' une information patient')})},
-  delPat(d){W(async()=>{await db.doc('patients/'+d.id).delete();log('pat','a supprimé une information patient')},'Information supprimée')},
+  delPat(d){const p0=S.pat&&S.pat.find&&S.pat.find(x=>x.id===d.id);W(async()=>{await db.doc('patients/'+d.id).delete();log('pat','a supprimé une information patient');if(p0)undoable('patients/'+d.id,p0,'Information supprimée.');else toast('Information supprimée')},'')},
   newDoc(){docForm('Ajouter un document',{categorie:CATS[0]},v=>db.collection('documents').add(Object.assign(v,{auteur:uid,ts:Date.now()})).then(()=>log('doc','a ajouté le document « '+v.titre+' »')))},
   editDoc(d){const x=S.docs.find(y=>y.id===d.id);docForm('Modifier le document',x,v=>db.doc('documents/'+d.id).update(v).then(()=>log('doc','a modifié le document « '+v.titre+' »')))},
   openDoc(d){openDoc(d.id)},
@@ -3438,7 +3451,7 @@ const A={
     log('conge',(canValid()&&staff!==uid?'a saisi une absence pour '+nm(staff):'a demandé des congés')+' du '+fdate(v.debut)+' au '+fdate(v.fin));
     if(over.size)toast(over.size+' collègue'+(over.size>1?'s':'')+' déjà absent'+(over.size>1?'s':'')+' sur ces dates : '+[...over].map(nm).join(', '),'urg')},canValid()?'Absence enregistrée':'Demande envoyée'),{validate:v=>v.debut&&v.fin&&v.fin<v.debut?'La date de fin précède la date de début.':'',ok:canValid()?'Enregistrer':'Envoyer la demande'})},
   decideConge(d){if(!canValid())return;const c=S.conges.find(x=>x.id===d.id);W(async()=>{pushDecision(c,d.s);await db.doc('conges/'+d.id).update({statut:d.s,decideBy:uid,decideTs:Date.now()});log('conge',(d.s==='valide'?'a validé':'a refusé')+' la demande de congés de '+nm(c.staff))},d.s==='valide'?'Demande validée et ajoutée au calendrier':'Demande refusée')},
-  delConge(d){const c=S.conges.find(x=>x.id===d.id);W(async()=>{await db.doc('conges/'+d.id).delete();log('conge','a supprimé une absence de '+nm(c.staff))},'Supprimé')},
+  delConge(d){const c=S.conges.find(x=>x.id===d.id);W(async()=>{await db.doc('conges/'+d.id).delete();log('conge','a supprimé une absence de '+nm(c.staff));undoable('conges/'+d.id,c,'Absence supprimée.')},'')},
   cv(d){S.f.cv=d.k;render()},
   notifOn(){try{const r=Notification.requestPermission();(r&&r.then?r:Promise.resolve()).then(()=>{beep();render()})}catch(e){toast('Notifications indisponibles dans cette vue : ouvrez PharmaManager dans le navigateur.','err')}},
   notifTest(){sysNotify('Notification de test : tout fonctionne.','pm-test');toast('Notification de test envoyée (elle s’affiche quand la fenêtre est en arrière-plan).')},
