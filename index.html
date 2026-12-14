@@ -361,6 +361,16 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
 .bx{all:unset;cursor:pointer;margin-left:4px;font-size:13px;opacity:.7}.bx:hover{opacity:1}
 .cvin{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--card)}.cvin input{flex:1;min-width:0;border-radius:99px;padding:10px 16px}.cvin .btn{border-radius:50%;width:42px;height:42px;padding:0;justify-content:center}
 @media (max-width:900px){.chat{grid-template-columns:minmax(0,1fr);height:calc(100dvh - 330px);min-height:340px}.chat .cvm{display:none}.chat.open .cvl{display:none}.chat.open .cvm{display:flex}.cvb{display:inline-flex}.bub{max-width:88%}}
+.bwrap{display:flex;flex-direction:column;gap:2px;max-width:80%}.bwrap.me{align-self:flex-end;align-items:flex-end}.bwrap.ot{align-self:flex-start;align-items:flex-start}.bwrap .bub{max-width:100%}
+.bub.urgm{box-shadow:0 0 0 2px var(--red)}.bub.urgm .who{color:#ffd9d9}.bub.ot.urgm .who{color:var(--red)}
+.tk{opacity:.8;letter-spacing:-2px}.tk.rd{color:#bdf5d8;opacity:1}
+.rxr{display:flex;gap:4px;align-items:center;min-height:22px;flex-wrap:wrap}.rxr button{all:unset;cursor:pointer;font-size:13px;line-height:1;padding:3px 7px;border-radius:99px}
+.rxc{background:var(--card);border:1px solid var(--line)!important;font-size:12px!important}.rxc.mine{background:var(--sky);border-color:var(--brand)!important}
+.rxp{display:none;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:1px 3px}.rxp button:hover{background:var(--sky)}
+.bwrap:hover .rxp,.bwrap:focus-within .rxp{display:inline-flex}
+@media (hover:none){.bwrap .rxp{display:inline-flex;opacity:.55}}
+.qrs{display:flex;gap:6px;padding:6px 10px 0;overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--line);background:var(--card)}.qrs .chip{white-space:nowrap;flex:none;font-size:12px;padding:4px 10px}
+.cvin{border-top:0}.urgb{width:42px;height:42px;padding:0;justify-content:center;border-radius:50%;font:800 18px var(--head);color:var(--red)}.urgb.on{background:var(--red);color:#fff;border-color:var(--red)}
 </style>
 
 <div class="shell">
@@ -2052,7 +2062,7 @@ const CTYPES=['Congés payés','Récupération','Sans solde','Arrêt maladie','A
 const pill=(c,t)=>`<span class="pill p-${c}">${esc(t)}</span>`;
 
 /* ---------- état ---------- */
-const S={view:'accueil',chat:[],pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,lay:null,pf:[],perim:[],perimArch:[],recap:[],plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],swaps:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
+const S={view:'accueil',chat:[],chatread:[],pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,lay:null,pf:[],perim:[],perimArch:[],recap:[],plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],swaps:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
   prefs:{passation:true,rupture:true,deadline:true,done:true,mensuel:true,temp:true,lastSeen:0},
   names:{},staff:{},cfgO:{},loaded:{},f:{pass:'open',cmd:'actif',pat:'open',mois:monthKey(),cat:'all',q:''}};
 let db,user,dl,uid=null,pid=null,isAdmin=false,canPat=false,platAdmin=false,canW=true,ready=false;
@@ -2171,6 +2181,7 @@ function reminders(){
     else if(left<=3)out.push({l:'warn',t:`Échéance dans ${left<=0?'moins d’un jour':left+' j'} : ${t.titre}`,go:'taches'});
   });
   if(P_.deadline&&new Date().getHours()>=17)S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').forEach(t=>out.push({l:'warn',t:`Tâche du jour non faite : ${t.titre}`,go:'taches'}));
+  ['all'].concat(staffIds().filter(k=>k!==uid)).forEach(c=>{const n=chatUnreadOf(c);if(n)out.push({l:chatConv(c).some(m=>m.urg&&m.de!==uid&&m.ts>(crGet()[c]||0))?'urg':'warn',t:n+' message'+(n>1?'s':'')+' non lu'+(n>1?'s':'')+' · '+(c==='all'?'Toute l’équipe':nm(c)),go:'messages'})});
   S.pass.filter(p=>p.dest===uid&&!(p.lu&&p.lu[uid])).forEach(p=>out.push({l:'urg',t:`Message de ${nm(p.auteur)} pour vous : ${p.titre}`,go:'passation'}));
   if(canValid())S.conges.filter(c=>c.statut==='demande'&&c.auteur!==uid).forEach(c=>out.push({l:'warn',t:`Demande de congés à valider : ${nm(c.staff)} du ${fdate(c.debut)} au ${fdate(c.fin)}`,go:'conges'}));
   S.conges.filter(c=>c.staff===uid&&c.statut!=='demande'&&c.decideTs&&now-c.decideTs<7*DAY&&c.decideBy!==uid).forEach(c=>out.push({l:'info',t:`Votre demande de congés du ${fdate(c.debut)} au ${fdate(c.fin)} a été ${c.statut==='valide'?'validée':'refusée'}`,go:'conges'}));
@@ -2302,7 +2313,13 @@ function vAccueil(){
 /* ---------- messagerie ---------- */
 const crKey=()=>'pm_cr_'+uid;
 const crGet=()=>{try{return JSON.parse(localStorage.getItem(crKey())||'{}')}catch(e){return {}}};
-const crSet=(k,t)=>{try{const o=crGet();o[k]=t;localStorage.setItem(crKey(),JSON.stringify(o))}catch(e){}};
+const crSet=(k,t)=>{try{const o=crGet();if((o[k]||0)>=t)return;o[k]=t;localStorage.setItem(crKey(),JSON.stringify(o))}catch(e){}
+  try{const r=db.doc('chatread/'+uid);r.update({[k]:t}).catch(()=>r.set({[k]:t}).catch(()=>{}))}catch(e){}};
+const crOf=(p,c)=>{const d=(S.chatread||[]).find(x=>x.id===p);return d?(d[c]||0):0};
+const muteGet=()=>{try{return JSON.parse(localStorage.getItem('pm_mute_'+uid)||'{}')}catch(e){return {}}};
+const muteTog=c=>{try{const o=muteGet();o[c]=!o[c];localStorage.setItem('pm_mute_'+uid,JSON.stringify(o))}catch(e){}};
+const RXS=['👍','❤️','✅','😂'];
+const QR=['👍','Merci !','Je m’en occupe','OK, c’est noté','Je suis en route'];
 const chatConv=c=>(S.chat||[]).filter(m=>c==='all'?m.a==='all':((m.de===uid&&m.a===c)||(m.de===c&&m.a===uid))).sort((x,y)=>x.ts-y.ts);
 function chatUnreadOf(c){const r=crGet()[c]||0;return chatConv(c).filter(m=>m.de!==uid&&m.ts>r).length}
 function chatUnread(){if(!uid)return 0;return ['all'].concat(staffIds().filter(k=>k!==uid)).reduce((n,c)=>n+chatUnreadOf(c),0)}
@@ -2316,7 +2333,10 @@ function chatThreadHtml(){
   const cur=S.f.cv||'all';const L=chatConv(cur);let lastD='';
   if(!L.length)return `<div class="empty">Aucun message. Écrivez le premier !</div>`;
   return L.map(m=>{const d=ymd(new Date(m.ts));const sep=d!==lastD?`<div class="cdy">${d===todayStr()?'Aujourd’hui':fday(m.ts)}</div>`:'';lastD=d;const me=m.de===uid;
-    return sep+`<div class="bub ${me?'me':'ot'}">${!me&&cur==='all'?`<span class="who">${esc(nm(m.de))}</span>`:''}<span class="bt">${esc(m.texte)}</span><span class="bh">${new Date(m.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}${me?` <button class="bx" data-act="chatDel" data-id="${m.id}" aria-label="Supprimer ce message" title="Supprimer">×</button>`:''}</span></div>`}).join('');
+    const rr=m.r||{};const cnt={};Object.values(rr).forEach(e=>cnt[e]=(cnt[e]||0)+1);
+    const tick=me&&cur!=='all'?(crOf(cur,uid)>=m.ts?' <span class="tk rd" title="Lu">✓✓</span>':' <span class="tk" title="Envoyé">✓</span>'):'';
+    return sep+`<div class="bwrap ${me?'me':'ot'}"><div class="bub ${me?'me':'ot'} ${m.urg?'urgm':''}">${m.urg?'<span class="who">⚠ Urgent</span>':''}${!me&&cur==='all'?`<span class="who">${esc(nm(m.de))}</span>`:''}<span class="bt">${esc(m.texte)}</span><span class="bh">${new Date(m.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}${tick}${me?` <button class="bx" data-act="chatDel" data-id="${m.id}" aria-label="Supprimer ce message" title="Supprimer">×</button>`:''}</span></div>
+      <div class="rxr">${Object.keys(cnt).map(e=>`<button class="rxc ${rr[uid]===e?'mine':''}" data-act="chatReact" data-id="${m.id}" data-e="${e}">${e}${cnt[e]>1?' '+cnt[e]:''}</button>`).join('')}<span class="rxp">${RXS.map(e=>`<button data-act="chatReact" data-id="${m.id}" data-e="${e}" aria-label="Réagir ${e}">${e}</button>`).join('')}</span></div></div>`}).join('');
 }
 function chatPaint(partial){
   const cur=S.f.cv||'all';const th=document.getElementById('chatThread'),ls=document.getElementById('chatList');if(!th||!ls)return;
@@ -2328,9 +2348,10 @@ function vMessages(){
   const cur=S.f.cv||'all';const nmCur=cur==='all'?'Toute l’équipe':nm(cur);
   setTimeout(()=>{chatPaint(false)},0);
   return `<div class="chat ${S.f.cvo?'open':''}"><aside class="cvl card" id="chatList">${chatListHtml()}</aside>
-   <section class="cvm card"><div class="cvh"><button class="btn sm cvb" data-act="cvBack" aria-label="Retour aux conversations">‹</button><b>${esc(nmCur)}</b><span class="sub">${cur==='all'?'Visible par toute l’équipe':'Conversation entre vous et '+esc(nmCur)}</span></div>
+   <section class="cvm card"><div class="cvh"><button class="btn sm cvb" data-act="cvBack" aria-label="Retour aux conversations">‹</button><b>${esc(nmCur)}</b><span class="sub" style="flex:1">${cur==='all'?'Visible par toute l’équipe':'Conversation entre vous et '+esc(nmCur)}</span><button class="btn sm" data-act="chatMute" aria-label="Notifications de cette conversation" title="Notifications">${muteGet()[cur]?'🔕 Muet':'🔔 Actives'}</button></div>
    <div class="cvth" id="chatThread">${chatThreadHtml()}</div>
-   <div class="cvin"><input id="cmsg" placeholder="Écrire un message…" autocomplete="off" maxlength="1000" aria-label="Message"><button type="button" class="btn pri" data-act="chatSend" aria-label="Envoyer">${ico('send')}</button></div></section></div>
+   <div class="qrs">${QR.map(q=>`<button class="chip" data-act="chatQuick" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+   <div class="cvin"><button type="button" class="btn urgb ${S.f.cu?'on':''}" data-act="chatUrg" aria-pressed="${!!S.f.cu}" title="Message urgent (notification prioritaire)">!</button><input id="cmsg" placeholder="Écrire un message…" autocomplete="off" maxlength="1000" aria-label="Message"><button type="button" class="btn pri" data-act="chatSend" aria-label="Envoyer">${ico('send')}</button></div></section></div>
    <p class="sub" style="margin-top:8px">Les messages sont visibles par les personnes concernées dans l’appli ; les titulaires ayant accès à la base de données peuvent techniquement les consulter. Évitez d’y mettre des informations de santé sur un patient.</p>`;
 }
 function vPassation(){
@@ -3119,7 +3140,7 @@ function render(){
    const btn=k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='perim'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`;
    $('#nav').innerHTML=GR.map(([l,ks])=>{ks=ks.filter(k=>VIEWS[k]&&!HIDDEN.includes(k));return ks.length?`<div class="ngrp">${l}</div>`+ks.map(btn).join(''):''}).join('')}
   $('#ttl').textContent=VIEWS[S.view][0];{const sb=document.querySelector('.srch');if(sb&&!sb.firstChild)sb.innerHTML=ico('search')+'<span class="srt">Rechercher</span><kbd>Ctrl K</kbd>'}
-  {const nn=(counts.passation||0)+(counts.conges||0);document.title=(nn?'('+nn+') ':'')+'PharmaManager'}
+  {const nn=(counts.passation||0)+(counts.conges||0)+(counts.messages||0);document.title=(nn?'('+nn+') ':'')+'PharmaManager'}
   $('#bell').innerHTML=ico('bell')+(rem.length?`<span class="b">${rem.length}</span>`:'');
   const me_=nm(uid);$('#sidefoot').innerHTML=`<b>${esc(me_)}</b><span>${ROLES[myRole()]}</span><button class="btn sm" style="margin-top:6px;background:transparent;color:#fff;border-color:#ffffff40;justify-content:center" data-act="lock">${ico('lock')} Verrouiller</button>`;
   $('#opbtn').innerHTML=`<span class="av sm">${esc(ini(me_))}</span><span class="opn">${esc(me_)}</span>${ico('lock')}`;
@@ -3198,10 +3219,14 @@ const A={
   cmdk(){cmdkOpen()},
   cvOpen(d){S.f.cv=d.k;S.f.cvo=1;render();const i=document.getElementById('cmsg');if(i&&!matchMedia('(max-width:900px)').matches)i.focus()},
   cvBack(){S.f.cvo=0;render()},
-  chatSend(){const i=document.getElementById('cmsg');if(!i)return;const t=i.value.trim();if(!t)return;const c=S.f.cv||'all';i.value='';
-    W(async()=>{await db.collection('chat').add({de:uid,a:c,texte:t,ts:Date.now()});
-      if(c==='all')pushOut({sfx:'equipe',title:'Message d’équipe de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:3,tags:['speech_balloon']});
-      else pushOut({sfx:'u-'+c,title:'Message de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:4,tags:['speech_balloon']})},'')},
+  chatSend(txt){const i=document.getElementById('cmsg');const t=(typeof txt==='string'?txt:(i?i.value:'')).trim();if(!t)return;const c=S.f.cv||'all';const u=!!S.f.cu&&typeof txt!=='string';if(typeof txt!=='string'&&i)i.value='';S.f.cu=0;
+    W(async()=>{const m={de:uid,a:c,texte:t,ts:Date.now()};if(u)m.urg=true;await db.collection('chat').add(m);
+      if(c==='all')pushOut({sfx:'equipe',title:(u?'⚠ URGENT · ':'')+'Message d’équipe de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:u?5:3,tags:[u?'rotating_light':'speech_balloon']});
+      else pushOut({sfx:'u-'+c,title:(u?'⚠ URGENT · ':'')+'Message de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:u?5:4,tags:[u?'rotating_light':'speech_balloon']})},'')},
+  chatQuick(d){A.chatSend(d.t)},
+  chatUrg(){S.f.cu=S.f.cu?0:1;const b=document.querySelector('.urgb');if(b){b.classList.toggle('on',!!S.f.cu);b.setAttribute('aria-pressed',!!S.f.cu)}},
+  chatMute(){muteTog(S.f.cv||'all');render()},
+  chatReact(d){const m=S.chat.find(x=>x.id===d.id);if(!m)return;const r=Object.assign({},m.r);if(r[uid]===d.e)delete r[uid];else r[uid]=d.e;W(()=>db.doc('chat/'+d.id).update({r}),'')},
   chatDel(d){const m=S.chat.find(x=>x.id===d.id);if(!m||m.de!==uid)return;W(()=>db.doc('chat/'+d.id).delete(),'')},
   go(d){S.view=d.v;location.hash=d.v;closeModal();render();window.scrollTo(0,0)},
   bell(){const r=reminders();modalView(`<h2>Notifications et rappels</h2>${list(r,'Aucune notification.',x=>`<div class="item click" data-act="go" data-v="${x.go}"><span class="pill p-${x.l==='urg'?'red':x.l==='warn'?'amber':'blue'}">${x.l==='urg'?'Urgent':x.l==='warn'?'À prévoir':'Info'}</span><div class="mn">${esc(x.t)}</div></div>`)}<div class="mfoot"><button class="btn" data-act="seen">Marquer les infos comme vues</button><button class="btn pri" data-act="close">Fermer</button></div>`)},
@@ -3518,7 +3543,8 @@ async function boot(){
   const me=await user.me();pid=me.id;platAdmin=await user.canEdit();canW=(await user.can('data.write'))!==false;
   if(!pid){$('#lock').innerHTML='<div class="lockbox"><div style="font:800 20px var(--head)">PharmaManager</div><p>Connectez-vous avec votre compte pour accéder à l’application.</p></div>';return}
   setTimeout(()=>{if(!S.loaded.pass){$('#synctx').textContent='Données difficiles à joindre…'}},10000);
-  sub('chat',db.collection('chat').orderBy('ts','desc').limit(500),null,m=>{if(m.de===uid||!(m.a==='all'||m.a===uid))return;const here=S.view==='messages'&&!document.hidden&&S.f.cv===(m.a==='all'?'all':m.de);if(here)return;const tx=(m.a==='all'?'Équipe · ':'')+nm(m.de)+' : '+m.texte;toast('💬 '+tx.slice(0,120),m.a===uid?'urg':'');sysNotify(tx.slice(0,140))});
+  sub('chatread',db.collection('chatread'));
+  sub('chat',db.collection('chat').orderBy('ts','desc').limit(500),null,m=>{if(m.de===uid||!(m.a==='all'||m.a===uid))return;const cv=m.a==='all'?'all':m.de;const here=S.view==='messages'&&!document.hidden&&S.f.cv===cv;if(here)return;if(muteGet()[cv]&&!m.urg)return;const tx=(m.urg?'⚠ URGENT · ':'')+(m.a==='all'?'Équipe · ':'')+nm(m.de)+' : '+m.texte;toast('💬 '+tx.slice(0,120),(m.a===uid||m.urg)?'urg':'');sysNotify(tx.slice(0,140),'chat-'+cv)});
   sub('pass',db.collection('passations').orderBy('ts','desc').limit(300),()=>{S.passAll=S.pass;S.pass=filterPass(S.passAll)},p=>{if(p.auteur===uid)return;if(p.dest){if(p.dest===uid)toast('Message de '+nm(p.auteur)+' pour vous : '+p.titre,'urg')}else if(S.prefs.passation){const tx=(p.urgent?'Info urgente : ':'Nouvelle info : ')+p.titre+' ('+nm(p.auteur)+')';toast(tx,p.urgent?'urg':'');if(!p.urgent)sysNotify(tx)}});
   sub('cmd',db.collection('commandes').orderBy('ts','desc').limit(600),null,c=>{if(c.auteur!==uid&&c.urgent&&S.prefs.rupture)toast('Commande urgente : '+c.produit,'urg')});
   sub('tach',db.collection('taches').limit(1000));
