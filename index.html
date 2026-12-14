@@ -143,6 +143,24 @@ input[type=checkbox]{width:auto}
 .card h2 .ht{display:inline-flex;align-items:center;gap:9px}.card h2 .hi{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--sky);color:var(--blue)}.card h2 .hi .i{width:16px;height:16px}
 .card h2 .lk{padding:4px 10px;border-radius:999px;background:var(--blue-bg);font-weight:600}.card h2 .lk:hover{filter:brightness(.96)}
 .dash .item.click:hover{background:var(--sky);border-radius:8px}
+.dash .card{position:relative;transition:box-shadow .15s,transform .15s}.dash .card:hover{box-shadow:0 8px 22px #0b25451a}
+.dash .card:before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--sky2)}
+.dash .card.ac-r:before{background:var(--red)}.dash .card.ac-g:before{background:var(--green)}.dash .card.ac-a:before{background:#e0a030}.dash .card.ac-b:before{background:var(--blue)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.dash>*,.dash .kpi,.dash .cols>.card{animation:rise .45s cubic-bezier(.2,.7,.3,1) both}
+.dash .kpis .kpi:nth-child(2){animation-delay:.05s}.dash .kpis .kpi:nth-child(3){animation-delay:.1s}.dash .kpis .kpi:nth-child(4){animation-delay:.15s}
+.dash .cols>.card:nth-child(1){animation-delay:.12s}.dash .cols>.card:nth-child(2){animation-delay:.17s}.dash .cols>.card:nth-child(3){animation-delay:.22s}.dash .cols>.card:nth-child(4){animation-delay:.27s}.dash .cols>.card:nth-child(n+5){animation-delay:.32s}
+@media (prefers-reduced-motion:reduce){.dash>*,.dash .kpi,.dash .cols>.card{animation:none}.kpi:hover{transform:none}}
+.side{background:linear-gradient(180deg,var(--navy) 0%,var(--navy2) 140%);box-shadow:0 8px 24px #0b254530}
+#nav button[aria-current=page]{background:linear-gradient(90deg,var(--side-active),#27b17c);box-shadow:0 4px 12px #1f9d6b55}
+#nav button{transition:background .12s,transform .12s}#nav button:hover:not([aria-current=page]){transform:translateX(2px)}
+.brand .logo{background:linear-gradient(135deg,#27b17c,#1f9d6b);box-shadow:0 3px 8px #1f9d6b66}
+.tbig{font:800 22px var(--head);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tdot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;background:var(--green);box-shadow:0 0 0 4px var(--green-bg)}.tdot.bad{background:var(--red);box-shadow:0 0 0 4px var(--red-bg)}.tdot.na{background:var(--line);box-shadow:none}
+.tm{display:flex;flex-direction:column;gap:8px}.tm .who{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--sky)}
+.tm .who .av{position:relative}.tm .who .st{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;border:2px solid var(--card);background:var(--green)}.tm .who.off{background:transparent;border:1px dashed var(--line);opacity:.8}.tm .who.off .st{background:#aab6c8}.tm .who .h{margin-left:auto;font-size:12.5px;color:var(--muted);text-align:right}
+.tpg{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:-4px 0 10px}.tpg i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#4fd29a);border-radius:6px}
+
 
 tbody tr:hover td{background:var(--sky)}tr.late:hover td{background:var(--red-bg)}
 .av{width:34px;height:34px;border-radius:50%;background:var(--sky2);color:var(--fg);display:inline-grid;place-items:center;font:700 13px var(--head);flex:none}
@@ -2077,14 +2095,15 @@ function vAccueil(){
    <button class="kpi ${zp===100?'ok':''}" data-act="go" data-v="menage"><span class="kic">${ico('map')}</span><span class="n">${zp} %</span><span class="l">Plan ménage (${zd}/${zs.length} meubles)</span><span class="bar"><i style="width:${zp}%"></i></span></button>
   </div>
   <div class="grid cols">
-   <section class="card"><h2><span class="ht"><span class="hi">${ico('bell')}</span>Infos importantes</span><button class="lk" data-act="go" data-v="passation">Tout voir</button></h2>
+   <section class="card ac-b"><h2><span class="ht"><span class="hi">${ico('bell')}</span>Infos importantes</span><button class="lk" data-act="go" data-v="passation">Tout voir</button></h2>
     ${list(pa.sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||b.ts-a.ts).slice(0,5),'Aucune info en attente.',p=>`<div class="item click" data-act="openPass" data-id="${p.id}"><div class="mn"><div class="tt">${p.urgent?pill('red','Urgent')+' ':''}${esc(p.titre)}</div><div class="sub">${esc(nm(p.auteur))} · ${fdt(p.ts)}</div></div></div>`)}</section>
-   <section class="card"><h2><span class="ht"><span class="hi">${ico('alert')}</span>Informations urgentes &amp; rappels</span></h2>
+   <section class="card ${rem.some(r=>r.l==='urg')?'ac-r':'ac-a'}"><h2><span class="ht"><span class="hi">${ico('alert')}</span>Informations urgentes &amp; rappels</span></h2>
     ${list(rem.slice(0,7),'Rien à signaler pour le moment.',r=>`<div class="item click" data-act="go" data-v="${r.go}"><span class="pill p-${r.l==='urg'?'red':r.l==='warn'?'amber':'blue'}">${r.l==='urg'?'Urgent':r.l==='warn'?'À prévoir':'Info'}</span><div class="mn">${esc(r.t)}</div></div>`)}</section>
-   <section class="card"><h2><span class="ht"><span class="hi">${ico('check')}</span>Tâches à réaliser</span><button class="lk" data-act="go" data-v="taches">Checklist</button></h2>
+   <section class="card ac-g"><h2><span class="ht"><span class="hi">${ico('check')}</span>Tâches à réaliser</span><button class="lk" data-act="go" data-v="taches">Checklist</button></h2>
+    ${tm.length?`<div class="tpg" title="${done} / ${tm.length} faites"><i style="width:${pct}%"></i></div>`:''}
     ${list(jr.concat(mine.length?mine:rest).slice(0,7),'Toutes les tâches du mois sont terminées.',t=>{const late=deadline(t)<new Date();return `<div class="item click" data-act="go" data-v="taches"><div class="mn"><div class="tt">${esc(t.titre)}</div><div class="sub">${t.resp?esc(nm(t.resp)):'Non attribuée'} · ${t.freq==='jour'?'à faire aujourd’hui':'avant le '+fday(deadline(t))}</div></div>${late?pill('red','En retard'):pill(TSTAT[t.statut][1],TSTAT[t.statut][0])}</div>`})}
     ${mine.length?`<div class="sub" style="margin-top:6px">Vos tâches attribuées sont affichées en premier.</div>`:''}</section>
-   <section class="card"><h2><span class="ht"><span class="hi">${ico('thermo')}</span>Températures</span><button class="lk" data-act="go" data-v="temperatures">Relevés</button></h2>${tempCards(true)}</section>
+   <section class="card ac-b"><h2><span class="ht"><span class="hi">${ico('thermo')}</span>Températures</span><button class="lk" data-act="go" data-v="temperatures">Relevés</button></h2>${tempCards(true)}</section>
    ${gardeCard()}
    ${planCard()}
    ${absCard()}
@@ -2164,7 +2183,7 @@ function lastTemp(a){return S.temp.find(t=>t.appId===a.id)}
 function tempCards(compact){
   if(!S.cfgTemp.length)return `<div class="empty">Aucun appareil configuré${isAdmin?'. Ajoutez-en dans la rubrique Températures.':'.'}</div>`;
   return `<div class="grid ${compact?'':'tcards'}" ${compact?'style="gap:8px"':''}>${S.cfgTemp.map(a=>{const t=lastTemp(a);const bad=t&&t.anomalie;
-   return `<div class="${compact?'item':'card'}" style="${compact?'':'padding:12px'}"><div class="mn"><div class="tt">${esc(a.nom)}</div><div class="sub">Seuils ${a.min} à ${a.max} °C${a.double?' · interne / affichage':''}</div>${compact?'':`<div class="n" style="font:800 28px var(--head)">${t?tv(t):'—'}</div>`}<div class="sub">${t?'Relevé '+fdt(t.ts)+' · '+esc(nm(t.auteur)):'Aucun relevé'}</div></div>${t?(compact?`<b class="num">${tv(t)}</b> `:'')+(bad?pill('red','Anomalie'):pill('green','Conforme')):''}</div>`}).join('')}</div>`;
+   return `<div class="${compact?'item':'card'}" style="${compact?'':'padding:12px'}"><div class="mn"><div class="tt"><span class="tdot ${t?(bad?'bad':''):'na'}"></span>${esc(a.nom)}</div><div class="sub">Seuils ${a.min} à ${a.max} °C${a.double?' · interne / affichage':''}</div>${compact?'':`<div class="n" style="font:800 28px var(--head)">${t?tv(t):'—'}</div>`}<div class="sub">${t?'Relevé '+fdt(t.ts)+' · '+esc(nm(t.auteur)):'Aucun relevé'}</div></div>${t?(compact?`<b class="tbig">${tv(t)}</b> `:'')+(bad?pill('red','Anomalie'):pill('green','Conforme')):pill('grey','À relever')}</div>`}).join('')}</div>`;
 }
 function vTemperatures(){
   const L=S.temp.slice(0,80);
@@ -2375,9 +2394,8 @@ function planCard(){
   const fe=ferie(td),nf=nextFerie();
   return `<section class="card"><h2><span class="ht"><span class="hi">${ico('users')}</span>Équipe aujourd’hui</span><button class="lk" data-act="go" data-v="planning">Planning</button></h2>
    ${dow===0?'<div class="empty">Dimanche : officine fermée.</div>':fe?`<div class="note info">Jour férié : ${esc(fe)}</div>`:''}
-   ${w.length?`<div class="list">${w.map(r=>`<div class="item"><span class="av sm">${esc(ini(r.p.n))}</span><div class="mn"><div class="tt">${esc(r.p.n)}</div></div><span class="sub">${esc(r.d.x)}</span></div>`).join('')}</div>`:(dow!==0&&!fe?'<div class="empty">Personne n’est prévu aujourd’hui.</div>':'')}
-   ${o.length&&dow!==0&&!fe?`<div class="sub" style="margin-top:8px">${o.map(r=>esc(r.p.n)+' ('+esc(r.d.t==='conge'?'congé':r.d.t==='ecole'?'école':r.d.t==='ailleurs'?r.d.x:'repos')+')').join(' · ')}</div>`:''}
-   ${nf?`<div class="sub" style="margin-top:8px">Prochain jour férié : <b>${esc(nf[1])}</b> le ${fdate(nf[0])}</div>`:''}</section>`}
+   ${dow!==0&&!fe?`<div class="tm">${rows.map(r=>({r,k:r.d.t==='work'?0:1})).sort((a,b)=>a.k-b.k).map(({r})=>{const on=r.d.t==='work';return `<div class="who ${on?'':'off'}"><span class="av sm">${esc(ini(r.p.n))}<i class="st"></i></span><div class="tt">${esc(r.p.n)}</div><span class="h">${esc(on?r.d.x:r.d.t==='conge'?'Congé':r.d.t==='ecole'?'École':r.d.t==='ailleurs'?r.d.x:'Repos')}</span></div>`}).join('')}</div>`:''}
+   ${nf?`<div class="sub" style="margin-top:10px">${ico('cal')} Prochain jour férié : <b>${esc(nf[1])}</b> le ${fdate(nf[0])}</div>`:''}</section>`}
 function weekStart(ds){const d=pd(ds);const k=(d.getDay()+6)%7;return ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()-k))}
 function vPlanning(){
   const ws=S.f.pw||weekStart(todayStr());const td=todayStr();
