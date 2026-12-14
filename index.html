@@ -343,6 +343,24 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
 .toast{display:flex;align-items:center;gap:10px;padding-left:12px}.toast::before{content:'✓';flex:none;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
 .toast.err::before{content:'!';background:var(--red)}.toast.urg::before{content:'🔔';background:var(--amber);font-size:12px}
 @media (max-width:900px){.ngrp{display:none}.srch .srt,.srch kbd{display:none}.top{top:env(safe-area-inset-top,0px);padding:8px 10px;flex-wrap:nowrap}.top>div:first-child{min-width:0;flex:1}.topr{flex:none;gap:6px}.topr .sync span:last-child,.topr .opn{display:none}.top h1{font-size:19px}}
+/* ---- messagerie ---- */
+.chat{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;height:calc(100vh - 210px);min-height:440px}
+.cvl{padding:8px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.cv{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;cursor:pointer;width:100%}.cv:hover{background:var(--sky)}.cv.on{background:var(--sky2,var(--sky));box-shadow:inset 3px 0 0 var(--brand)}
+.cvt{flex:1;min-width:0;display:flex;flex-direction:column}.cvt b{font-size:14px}.cvt small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cvd{font-size:11px;color:var(--muted);align-self:flex-start}
+.cv .cnt{background:var(--red);color:#fff;border-radius:99px;padding:0 7px;font-size:12px;font-weight:700}
+.av.grp{background:var(--brand);color:#fff}.av.grp svg{width:18px;height:18px}
+.cvm{display:flex;flex-direction:column;padding:0;overflow:hidden;min-height:0}
+.cvh{display:flex;align-items:baseline;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}.cvb{display:none;align-self:center}
+.cvth{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:6px;background:linear-gradient(180deg,var(--bg),transparent)}
+.cdy{align-self:center;font-size:11px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:2px 12px;margin:8px 0 2px}
+.bub{max-width:76%;padding:8px 12px 5px;border-radius:18px;display:flex;flex-direction:column;gap:1px;overflow-wrap:anywhere;box-shadow:0 1px 2px #0b254512}
+.bub.me{align-self:flex-end;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-bottom-right-radius:5px}
+.bub.ot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px}
+.bub .who{font-size:11px;font-weight:700;color:var(--brand)}.bub .bt{white-space:pre-wrap}.bub .bh{font-size:10.5px;opacity:.65;align-self:flex-end}
+.bx{all:unset;cursor:pointer;margin-left:4px;font-size:13px;opacity:.7}.bx:hover{opacity:1}
+.cvin{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--card)}.cvin input{flex:1;min-width:0;border-radius:99px;padding:10px 16px}.cvin .btn{border-radius:50%;width:42px;height:42px;padding:0;justify-content:center}
+@media (max-width:900px){.chat{grid-template-columns:minmax(0,1fr);height:calc(100dvh - 330px);min-height:340px}.chat .cvm{display:none}.chat.open .cvl{display:none}.chat.open .cvm{display:flex}.cvb{display:inline-flex}.bub{max-width:88%}}
 </style>
 
 <div class="shell">
@@ -1998,7 +2016,7 @@ var qrcode = function() {
 /* ---------- utilitaires ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={search:'M11 4a7 7 0 100 14 7 7 0 000-14z M21 21l-4.3-4.3',menu:'M4 6h16M4 12h16M4 18h16',doc2:'M6 2h9l5 5v15H6z M14 2v6h6 M9 13h6 M9 17h6',alert:'M12 3l10 18H2z M12 10v5 M12 18h.01',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',flask:'M9 3h6 M10 3v6L5 19a1.5 1.5 0 0 0 1.4 2h11.2a1.5 1.5 0 0 0 1.4-2L14 9V3 M7.5 15h9',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+const P={chat:'M21 12a8 8 0 01-11.6 7.1L3 21l1.9-5.9A8 8 0 1121 12z',send:'M22 2L11 13 M22 2l-7 20-4-9-9-4z',search:'M11 4a7 7 0 100 14 7 7 0 000-14z M21 21l-4.3-4.3',menu:'M4 6h16M4 12h16M4 18h16',doc2:'M6 2h9l5 5v15H6z M14 2v6h6 M9 13h6 M9 17h6',alert:'M12 3l10 18H2z M12 10v5 M12 18h.01',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',flask:'M9 3h6 M10 3v6L5 19a1.5 1.5 0 0 0 1.4 2h11.2a1.5 1.5 0 0 0 1.4-2L14 9V3 M7.5 15h9',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',shield:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M12 9v6 M9 12h6',home:'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
  book:'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z',
  pkg:'M21 8 12 3 3 8v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8',
  list:'M9 6h11 M9 12h11 M9 18h11 M3.5 6l1.5 1.5L7.5 5 M3.5 12l1.5 1.5 2.5-2.5 M3.5 18l1.5 1.5 2.5-2.5',
@@ -2034,14 +2052,14 @@ const CTYPES=['Congés payés','Récupération','Sans solde','Arrêt maladie','A
 const pill=(c,t)=>`<span class="pill p-${c}">${esc(t)}</span>`;
 
 /* ---------- état ---------- */
-const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,lay:null,pf:[],perim:[],perimArch:[],recap:[],plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],swaps:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
+const S={view:'accueil',chat:[],pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,lay:null,pf:[],perim:[],perimArch:[],recap:[],plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],swaps:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
   prefs:{passation:true,rupture:true,deadline:true,done:true,mensuel:true,temp:true,lastSeen:0},
   names:{},staff:{},cfgO:{},loaded:{},f:{pass:'open',cmd:'actif',pat:'open',mois:monthKey(),cat:'all',q:''}};
 let db,user,dl,uid=null,pid=null,isAdmin=false,canPat=false,platAdmin=false,canW=true,ready=false;
-const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],commandes:['Commandes & ruptures','pkg'],perim:['Péremptions','alert'],recap:['Récapitulatif pour le comptable','doc2'],biofrance:['Bon de commande Biofrance Synlab','flask'],menage:['Plan de la pharmacie','map'],
+const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],messages:['Messages','chat'],commandes:['Commandes & ruptures','pkg'],perim:['Péremptions','alert'],recap:['Récapitulatif pour le comptable','doc2'],biofrance:['Bon de commande Biofrance Synlab','flask'],menage:['Plan de la pharmacie','map'],
  taches:['Tâches mensuelles et trimestrielles','list'],temperatures:['Températures','thermo'],patients:['Informations patients','user'],
  documents:['Documents & procédures','folder'],conges:['Congés & absences','cal'],planning:['Planning de l’équipe','clock'],garde:['Pharmacie de garde','shield'],equipe:['Équipe','users'],parametres:['Paramètres','sliders']};
-const NAVLBL={accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',perim:'Péremptions',recap:'Récap comptable',biofrance:'Biofrance Synlab',menage:'Plan & ménage',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
+const NAVLBL={messages:'Messages',accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',perim:'Péremptions',recap:'Récap comptable',biofrance:'Biofrance Synlab',menage:'Plan & ménage',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
 const HIDDEN=['perim','commandes','documents'];
 const staffIds=()=>Object.keys(S.staff).filter(k=>S.staff[k].actif!==false).sort((a,b)=>S.staff[a].nom.localeCompare(S.staff[b].nom,'fr'));
 const nm=id=>(S.staff[id]&&S.staff[id].nom)||S.names[id]||(id==='__admin'?'Administrateur':'Un collègue');
@@ -2281,6 +2299,40 @@ function vAccueil(){
   </div></div>`;
 }
 
+/* ---------- messagerie ---------- */
+const crKey=()=>'pm_cr_'+uid;
+const crGet=()=>{try{return JSON.parse(localStorage.getItem(crKey())||'{}')}catch(e){return {}}};
+const crSet=(k,t)=>{try{const o=crGet();o[k]=t;localStorage.setItem(crKey(),JSON.stringify(o))}catch(e){}};
+const chatConv=c=>(S.chat||[]).filter(m=>c==='all'?m.a==='all':((m.de===uid&&m.a===c)||(m.de===c&&m.a===uid))).sort((x,y)=>x.ts-y.ts);
+function chatUnreadOf(c){const r=crGet()[c]||0;return chatConv(c).filter(m=>m.de!==uid&&m.ts>r).length}
+function chatUnread(){if(!uid)return 0;return ['all'].concat(staffIds().filter(k=>k!==uid)).reduce((n,c)=>n+chatUnreadOf(c),0)}
+function chatListHtml(){
+  const cur=S.f.cv||'all';
+  const row=(c,name,av)=>{const L=chatConv(c);const last=L[L.length-1];const u=c===cur&&S.view==='messages'&&!document.hidden?0:chatUnreadOf(c);
+    return `<button class="cv ${c===cur?'on':''}" data-act="cvOpen" data-k="${c}">${av}<span class="cvt"><b>${esc(name)}</b><small>${last?esc((last.de===uid?'Vous : ':(c==='all'?nm(last.de)+' : ':''))+last.texte):'Aucun message'}</small></span>${last?`<span class="cvd">${new Date(last.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span>`:''}${u?`<span class="cnt hot">${u}</span>`:''}</button>`};
+  return row('all','Toute l’équipe',`<span class="av grp">${ico('users')}</span>`)+staffIds().filter(k=>k!==uid).sort((a,b)=>(chatConv(b).slice(-1)[0]||{ts:0}).ts-(chatConv(a).slice(-1)[0]||{ts:0}).ts).map(k=>row(k,nm(k),`<span class="av">${esc(ini(nm(k)))}</span>`)).join('');
+}
+function chatThreadHtml(){
+  const cur=S.f.cv||'all';const L=chatConv(cur);let lastD='';
+  if(!L.length)return `<div class="empty">Aucun message. Écrivez le premier !</div>`;
+  return L.map(m=>{const d=ymd(new Date(m.ts));const sep=d!==lastD?`<div class="cdy">${d===todayStr()?'Aujourd’hui':fday(m.ts)}</div>`:'';lastD=d;const me=m.de===uid;
+    return sep+`<div class="bub ${me?'me':'ot'}">${!me&&cur==='all'?`<span class="who">${esc(nm(m.de))}</span>`:''}<span class="bt">${esc(m.texte)}</span><span class="bh">${new Date(m.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}${me?` <button class="bx" data-act="chatDel" data-id="${m.id}" aria-label="Supprimer ce message" title="Supprimer">×</button>`:''}</span></div>`}).join('');
+}
+function chatPaint(partial){
+  const cur=S.f.cv||'all';const th=document.getElementById('chatThread'),ls=document.getElementById('chatList');if(!th||!ls)return;
+  const atBot=th.scrollHeight-th.scrollTop-th.clientHeight<80;ls.innerHTML=chatListHtml();th.innerHTML=chatThreadHtml();
+  if(!partial||atBot)th.scrollTop=th.scrollHeight;
+  if(!document.hidden&&chatConv(cur).length)crSet(cur,Math.max(...chatConv(cur).map(m=>m.ts)));
+}
+function vMessages(){
+  const cur=S.f.cv||'all';const nmCur=cur==='all'?'Toute l’équipe':nm(cur);
+  setTimeout(()=>{chatPaint(false)},0);
+  return `<div class="chat ${S.f.cvo?'open':''}"><aside class="cvl card" id="chatList">${chatListHtml()}</aside>
+   <section class="cvm card"><div class="cvh"><button class="btn sm cvb" data-act="cvBack" aria-label="Retour aux conversations">‹</button><b>${esc(nmCur)}</b><span class="sub">${cur==='all'?'Visible par toute l’équipe':'Conversation entre vous et '+esc(nmCur)}</span></div>
+   <div class="cvth" id="chatThread">${chatThreadHtml()}</div>
+   <div class="cvin"><input id="cmsg" placeholder="Écrire un message…" autocomplete="off" maxlength="1000" aria-label="Message"><button type="button" class="btn pri" data-act="chatSend" aria-label="Envoyer">${ico('send')}</button></div></section></div>
+   <p class="sub" style="margin-top:8px">Les messages sont visibles par les personnes concernées dans l’appli ; les titulaires ayant accès à la base de données peuvent techniquement les consulter. Évitez d’y mettre des informations de santé sur un patient.</p>`;
+}
 function vPassation(){
   const f=S.f.pass;let L=S.pass.slice();
   if(f==='open')L=L.filter(p=>!p.traite);else if(f==='done')L=L.filter(p=>p.traite);
@@ -3054,15 +3106,16 @@ function impMap(){
 }
 const stOf=t=>{const n=norm(t);return /remise/.test(n)?'remise':/arret/.test(n)?'arret':/tension/.test(n)?'tension':/risque/.test(n)?'risque':/rupture/.test(n)?'rupture':''};
 
-const RENDER={accueil:vAccueil,passation:vPassation,commandes:vCommandes,perim:vPerim,recap:vRecap,biofrance:vBiofrance,menage:vMenage,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
+const RENDER={messages:vMessages,accueil:vAccueil,passation:vPassation,commandes:vCommandes,perim:vPerim,recap:vRecap,biofrance:vBiofrance,menage:vMenage,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
 function render(){
   if(!ready||!uid)return;
   const ae=document.activeElement;
   if(ae&&ae.id==='pq'&&S.view==='perim'){const pl=$('#perimList');if(pl)pl.innerHTML=perimList();return}
+  if(ae&&ae.id==='cmsg'&&S.view==='messages'){chatPaint(true);return}
   if(ae&&ae.id==='q'&&S.view==='documents'){const dl_=$('#docList');if(dl_)dl_.innerHTML=docList();return}
   const rem=reminders().filter(x=>!HIDDEN.includes(x.go));const m=monthKey();
-  const counts={passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,perim:perimHot(),conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0,planning:S.swaps.filter(s=>(s.to===uid&&s.statut==='attente')||(canValid()&&s.statut==='accepte')).length};
-  {const GR=[['Quotidien',['accueil','passation','taches','temperatures','patients']],['Équipe',['planning','conges','garde','equipe']],['Pharmacie',['menage','biofrance','recap','commandes','perim','documents']],['Administration',['parametres']]];
+  const counts={messages:chatUnread(),passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,perim:perimHot(),conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0,planning:S.swaps.filter(s=>(s.to===uid&&s.statut==='attente')||(canValid()&&s.statut==='accepte')).length};
+  {const GR=[['Quotidien',['accueil','messages','passation','taches','temperatures','patients']],['Équipe',['planning','conges','garde','equipe']],['Pharmacie',['menage','biofrance','recap','commandes','perim','documents']],['Administration',['parametres']]];
    const btn=k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='perim'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`;
    $('#nav').innerHTML=GR.map(([l,ks])=>{ks=ks.filter(k=>VIEWS[k]&&!HIDDEN.includes(k));return ks.length?`<div class="ngrp">${l}</div>`+ks.map(btn).join(''):''}).join('')}
   $('#ttl').textContent=VIEWS[S.view][0];{const sb=document.querySelector('.srch');if(sb&&!sb.firstChild)sb.innerHTML=ico('search')+'<span class="srt">Rechercher</span><kbd>Ctrl K</kbd>'}
@@ -3084,7 +3137,7 @@ function render(){
     if(!window.matchMedia('(prefers-reduced-motion:reduce)').matches)mn.querySelectorAll('.kpi .n').forEach(e=>{const v=+e.textContent;if(!(v>0&&v<10000)||String(v)!==e.textContent.trim())return;const t0=performance.now();const st=n=>{const p=Math.min(1,(n-t0)/700);e.textContent=Math.round(v*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(st);else e.textContent=v};e.textContent='0';requestAnimationFrame(st)})}
   applyTheme();if(S.view==='accueil')loadWx();celebrate();
   {let b=document.getElementById('bnav');if(!b){b=document.createElement('nav');b.id='bnav';b.className='bnav';b.setAttribute('aria-label','Navigation');document.body.appendChild(b)}
-   const BN=[['accueil','Accueil','home'],['passation','Infos','book'],['taches','Tâches','list'],['planning','Planning','clock']];
+   const BN=[['accueil','Accueil','home'],['passation','Infos','book'],['messages','Messages','chat'],['taches','Tâches','list']];
    b.innerHTML=BN.map(([k,l,i])=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k]?VIEWS[k][1]:i)}<span>${l}</span>${counts[k]?`<span class="cnt">${counts[k]}</span>`:''}</button>`).join('')+`<button data-act="plusMenu" ${!BN.some(x=>x[0]===S.view)?'aria-current="page"':''}>${ico('menu')}<span>Plus</span></button>`}
 }
 
@@ -3112,6 +3165,7 @@ function cmdkOpen(){if(!uid||document.getElementById('cmdk'))return;const d=docu
   d.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();CK.sel=Math.min(CK.items.length-1,CK.sel+1);cmdkDraw()}else if(e.key==='ArrowUp'){e.preventDefault();CK.sel=Math.max(0,CK.sel-1);cmdkDraw()}else if(e.key==='Enter'){e.preventDefault();cmdkGo(CK.sel)}else if(e.key==='Escape'){e.preventDefault();cmdkClose()}})}
 function cmdkClose(){const d=document.getElementById('cmdk');if(d)d.remove()}
 function cmdkGo(i){const it=CK.items[i];if(!it)return;cmdkClose();it.f()}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='cmsg'){e.preventDefault();A.chatSend()}});
 document.addEventListener('keydown',e=>{if(!uid)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('cmdk')?cmdkClose():cmdkOpen()}else if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')&&!document.querySelector('.modal,#cmdk')){e.preventDefault();cmdkOpen()}});
 function openPass(id){
   const p=S.pass.find(x=>x.id===id);if(!p)return;
@@ -3142,6 +3196,13 @@ function cmdForm(title,init,save){const cur=init&&init.grossiste;const f=CMDF.ma
 const A={
   close:closeModal,
   cmdk(){cmdkOpen()},
+  cvOpen(d){S.f.cv=d.k;S.f.cvo=1;render();const i=document.getElementById('cmsg');if(i&&!matchMedia('(max-width:900px)').matches)i.focus()},
+  cvBack(){S.f.cvo=0;render()},
+  chatSend(){const i=document.getElementById('cmsg');if(!i)return;const t=i.value.trim();if(!t)return;const c=S.f.cv||'all';i.value='';
+    W(async()=>{await db.collection('chat').add({de:uid,a:c,texte:t,ts:Date.now()});
+      if(c==='all')pushOut({sfx:'equipe',title:'Message d’équipe de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:3,tags:['speech_balloon']});
+      else pushOut({sfx:'u-'+c,title:'Message de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:4,tags:['speech_balloon']})},'')},
+  chatDel(d){const m=S.chat.find(x=>x.id===d.id);if(!m||m.de!==uid)return;W(()=>db.doc('chat/'+d.id).delete(),'')},
   go(d){S.view=d.v;location.hash=d.v;closeModal();render();window.scrollTo(0,0)},
   bell(){const r=reminders();modalView(`<h2>Notifications et rappels</h2>${list(r,'Aucune notification.',x=>`<div class="item click" data-act="go" data-v="${x.go}"><span class="pill p-${x.l==='urg'?'red':x.l==='warn'?'amber':'blue'}">${x.l==='urg'?'Urgent':x.l==='warn'?'À prévoir':'Info'}</span><div class="mn">${esc(x.t)}</div></div>`)}<div class="mfoot"><button class="btn" data-act="seen">Marquer les infos comme vues</button><button class="btn pri" data-act="close">Fermer</button></div>`)},
   seen(){W(()=>db.doc('prefs/'+uid).set(Object.assign({},S.prefs,{lastSeen:Date.now()})),'Infos marquées comme vues');closeModal()},
@@ -3282,7 +3343,7 @@ const A={
   setMode(d){const t=getTh();t.mode=d.k==='auto'?'':d.k;try{localStorage.setItem(thKey(),JSON.stringify(t));localStorage.setItem('pm_th_last',JSON.stringify(t))}catch(e){}applyTheme();render()},
   instGo(){if(!pwaEv)return;pwaEv.prompt();pwaEv.userChoice.finally(()=>{pwaEv=null;render()})},
   instNo(){try{localStorage.setItem('pm_inst_no','1')}catch(e){}render()},
-  plusMenu(){const ks=Object.keys(VIEWS).filter(k=>!HIDDEN.includes(k)&&!['accueil','passation','taches','planning'].includes(k));modalView(`<h2>Menu</h2><div class="plus-grid">${ks.map(k=>`<button data-act="go" data-v="${k}">${ico(VIEWS[k][1])}<span>${esc(NAVLBL[k])}</span></button>`).join('')}</div><div class="mfoot"><button class="btn" data-act="lock">${ico('lock')} Verrouiller</button><button class="btn pri" data-act="close">Fermer</button></div>`)},
+  plusMenu(){const ks=Object.keys(VIEWS).filter(k=>!HIDDEN.includes(k)&&!['accueil','passation','taches','messages'].includes(k));modalView(`<h2>Menu</h2><div class="plus-grid">${ks.map(k=>`<button data-act="go" data-v="${k}">${ico(VIEWS[k][1])}<span>${esc(NAVLBL[k])}</span></button>`).join('')}</div><div class="mfoot"><button class="btn" data-act="lock">${ico('lock')} Verrouiller</button><button class="btn pri" data-act="close">Fermer</button></div>`)},
   tview(d){S.f.tv=d.k;render()},
   kmove(d){setTStat(d.id,d.s)},
   staffPhoto(d){if(!(isAdmin||d.id===uid))return;const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=112;const x=c.getContext('2d');const m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,112,112);W(async()=>{await db.doc('staff/'+d.id).update({photo:c.toDataURL('image/jpeg',.82)});log('staff','a changé la photo de '+nm(d.id))},'Photo enregistrée');URL.revokeObjectURL(img.src)};img.onerror=()=>toast('Image illisible.','err');img.src=URL.createObjectURL(f)};inp.click()},
@@ -3457,6 +3518,7 @@ async function boot(){
   const me=await user.me();pid=me.id;platAdmin=await user.canEdit();canW=(await user.can('data.write'))!==false;
   if(!pid){$('#lock').innerHTML='<div class="lockbox"><div style="font:800 20px var(--head)">PharmaManager</div><p>Connectez-vous avec votre compte pour accéder à l’application.</p></div>';return}
   setTimeout(()=>{if(!S.loaded.pass){$('#synctx').textContent='Données difficiles à joindre…'}},10000);
+  sub('chat',db.collection('chat').orderBy('ts','desc').limit(500),null,m=>{if(m.de===uid||!(m.a==='all'||m.a===uid))return;const here=S.view==='messages'&&!document.hidden&&S.f.cv===(m.a==='all'?'all':m.de);if(here)return;const tx=(m.a==='all'?'Équipe · ':'')+nm(m.de)+' : '+m.texte;toast('💬 '+tx.slice(0,120),m.a===uid?'urg':'');sysNotify(tx.slice(0,140))});
   sub('pass',db.collection('passations').orderBy('ts','desc').limit(300),()=>{S.passAll=S.pass;S.pass=filterPass(S.passAll)},p=>{if(p.auteur===uid)return;if(p.dest){if(p.dest===uid)toast('Message de '+nm(p.auteur)+' pour vous : '+p.titre,'urg')}else if(S.prefs.passation){const tx=(p.urgent?'Info urgente : ':'Nouvelle info : ')+p.titre+' ('+nm(p.auteur)+')';toast(tx,p.urgent?'urg':'');if(!p.urgent)sysNotify(tx)}});
   sub('cmd',db.collection('commandes').orderBy('ts','desc').limit(600),null,c=>{if(c.auteur!==uid&&c.urgent&&S.prefs.rupture)toast('Commande urgente : '+c.produit,'urg')});
   sub('tach',db.collection('taches').limit(1000));
