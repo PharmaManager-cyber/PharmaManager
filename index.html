@@ -129,6 +129,21 @@ input[type=checkbox]{width:auto}
 .tg{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.tg:first-child{border-top:0}
 .tg span{flex:1}
 .card{box-shadow:0 1px 2px #0b25450d}
+.hero{position:relative;overflow:hidden;border-radius:16px;padding:20px 22px;color:#fff;background:linear-gradient(120deg,#0b2545 0%,#13417a 60%,#1f9d6b 140%);display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px;box-shadow:0 6px 18px #0b25452e}
+.hero:after{content:"";position:absolute;right:-40px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#ffffff26,#ffffff00 70%);pointer-events:none}
+.hero .hd1{font:800 22px var(--head);letter-spacing:-.01em}.hero .hd2{opacity:.82;font-size:14px;margin-top:4px}.hero .hd3{opacity:.92;font-size:14px;margin-top:8px;max-width:60ch}
+.hero .chips2{display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1}.hero .c2{background:#ffffff1f;border:1px solid #ffffff3d;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:#fff;display:inline-flex;gap:6px;align-items:center;cursor:pointer}.hero .c2:hover{background:#ffffff33}.hero .c2 .i{width:15px;height:15px}
+.kpis{gap:12px;margin-bottom:14px}
+.kpi{position:relative;padding:14px 16px 14px 62px;min-height:84px;justify-content:center;box-shadow:0 1px 2px #0b25450d;transition:transform .12s,box-shadow .12s}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 6px 16px #0b254518}
+.kpi .kic{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--blue-bg);color:var(--blue)}
+.kpi .kic .i{width:20px;height:20px}.kpi.hot .kic{background:var(--red-bg);color:var(--red)}.kpi.ok .kic,.kpi.g .kic{background:var(--green-bg);color:var(--green)}.kpi.a .kic{background:var(--amber-bg);color:var(--amber)}
+.kpi .bar{display:block;height:6px;border-radius:6px;background:var(--line);margin-top:8px;overflow:hidden}.kpi .bar i{display:block;height:100%;background:var(--green);border-radius:6px}
+.cols{display:block;columns:2 340px;column-gap:14px}.cols>.card{break-inside:avoid;margin-bottom:14px;display:inline-block;width:100%}
+.card h2 .ht{display:inline-flex;align-items:center;gap:9px}.card h2 .hi{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--sky);color:var(--blue)}.card h2 .hi .i{width:16px;height:16px}
+.card h2 .lk{padding:4px 10px;border-radius:999px;background:var(--blue-bg);font-weight:600}.card h2 .lk:hover{filter:brightness(.96)}
+.dash .item.click:hover{background:var(--sky);border-radius:8px}
+
 tbody tr:hover td{background:var(--sky)}tr.late:hover td{background:var(--red-bg)}
 .av{width:34px;height:34px;border-radius:50%;background:var(--sky2);color:var(--fg);display:inline-grid;place-items:center;font:700 13px var(--head);flex:none}
 .av.sm{width:26px;height:26px;font-size:11px}
@@ -2047,26 +2062,35 @@ function vAccueil(){
   const rem=reminders().filter(x=>!HIDDEN.includes(x.go));
   const pct=tm.length?Math.round(done/tm.length*100):0;
   const nHint=notifOK()&&Notification.permission==='default'?`<div class="note info" style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span>Recevez une alerte à chaque nouveau message, même quand PharmaManager est en arrière-plan.</span><button class="btn sm pri" data-act="notifOn">Activer les notifications</button></div>`:'';
-  return `<div style="font:700 18px var(--head)">Bonjour ${esc(nm(uid).split(' ')[0])}, voici l’état de l’officine.</div>${gardeBanner()}${nHint}<div class="grid kpis">
-   <button class="kpi ${urgP.length?'hot':''}" data-act="go" data-v="passation"><span class="n">${pa.length}</span><span class="l">Infos à traiter${urgP.length?` · ${urgP.length} urgente${urgP.length>1?'s':''}`:''}</span></button>
-   <button class="kpi ${tm.length&&done===tm.length?'ok':''}" data-act="go" data-v="taches"><span class="n">${rest.length}</span><span class="l">Tâches restantes en ${monthLabel(m)} (${done}/${tm.length})${jr.length?` · ${jr.length} du jour`:''}</span><span class="bar"><i style="width:${pct}%"></i></span></button>
+  const nowD=new Date(),hr=nowD.getHours();const dlong=nowD.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const pr=planRows().map(p=>({p,d:planDay(p,todayStr())}));const here=pr.filter(r=>r.d.t==='work');
+  const zs=layZones(),zd=zs.filter(z=>zStat(z).cls==='ok').length,zp=zs.length?Math.round(zd/zs.length*100):0;
+  const late=rest.filter(t=>deadline(t)<new Date()).length;
+  const bits=[];if(urgP.length)bits.push(urgP.length+' info'+(urgP.length>1?'s':'')+' urgente'+(urgP.length>1?'s':''));if(late)bits.push(late+' tâche'+(late>1?'s':'')+' en retard');
+  const sentence=bits.length?'À surveiller aujourd’hui : '+bits.join(', ')+'.':'Rien d’urgent à signaler pour le moment.';
+  return `<div class="dash"><div class="hero"><div><div class="hd1">${hr>=18?'Bonsoir':'Bonjour'} ${esc(nm(uid).split(' ')[0])}</div><div class="hd2">${esc(dlong.charAt(0).toUpperCase()+dlong.slice(1))}</div><div class="hd3">${esc(sentence)}</div></div>
+   <div class="chips2"><button class="c2" data-act="go" data-v="planning">${ico('users')} ${here.length} présent${here.length>1?'s':''} aujourd’hui</button>${urgP.length?`<button class="c2" data-act="go" data-v="passation">${ico('alert')} ${urgP.length} urgente${urgP.length>1?'s':''}</button>`:''}<button class="c2" data-act="go" data-v="menage">${ico('map')} Ménage ${zp} %</button></div></div>
+   ${gardeBanner()}${nHint}<div class="grid kpis">
+   <button class="kpi ${urgP.length?'hot':pa.length?'a':'g'}" data-act="go" data-v="passation"><span class="kic">${ico('bell')}</span><span class="n">${pa.length}</span><span class="l">Infos à traiter${urgP.length?` · ${urgP.length} urgente${urgP.length>1?'s':''}`:''}</span></button>
+   <button class="kpi ${tm.length&&done===tm.length?'ok':late?'hot':''}" data-act="go" data-v="taches"><span class="kic">${ico('check')}</span><span class="n">${rest.length}</span><span class="l">Tâches restantes en ${monthLabel(m)} (${done}/${tm.length})${jr.length?` · ${jr.length} du jour`:''}</span><span class="bar"><i style="width:${pct}%"></i></span></button>
+   <button class="kpi g" data-act="go" data-v="planning"><span class="kic">${ico('users')}</span><span class="n">${here.length}</span><span class="l">Présent${here.length>1?'s':''} aujourd’hui${pr.length?' sur '+pr.length:''}</span></button>
+   <button class="kpi ${zp===100?'ok':''}" data-act="go" data-v="menage"><span class="kic">${ico('map')}</span><span class="n">${zp} %</span><span class="l">Plan ménage (${zd}/${zs.length} meubles)</span><span class="bar"><i style="width:${zp}%"></i></span></button>
   </div>
   <div class="grid cols">
-   <section class="card"><h2>Infos importantes<button class="lk" data-act="go" data-v="passation">Tout voir</button></h2>
+   <section class="card"><h2><span class="ht"><span class="hi">${ico('bell')}</span>Infos importantes</span><button class="lk" data-act="go" data-v="passation">Tout voir</button></h2>
     ${list(pa.sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||b.ts-a.ts).slice(0,5),'Aucune info en attente.',p=>`<div class="item click" data-act="openPass" data-id="${p.id}"><div class="mn"><div class="tt">${p.urgent?pill('red','Urgent')+' ':''}${esc(p.titre)}</div><div class="sub">${esc(nm(p.auteur))} · ${fdt(p.ts)}</div></div></div>`)}</section>
-   <section class="card"><h2>Informations urgentes &amp; rappels</h2>
+   <section class="card"><h2><span class="ht"><span class="hi">${ico('alert')}</span>Informations urgentes &amp; rappels</span></h2>
     ${list(rem.slice(0,7),'Rien à signaler pour le moment.',r=>`<div class="item click" data-act="go" data-v="${r.go}"><span class="pill p-${r.l==='urg'?'red':r.l==='warn'?'amber':'blue'}">${r.l==='urg'?'Urgent':r.l==='warn'?'À prévoir':'Info'}</span><div class="mn">${esc(r.t)}</div></div>`)}</section>
-   <section class="card"><h2>Tâches à réaliser<button class="lk" data-act="go" data-v="taches">Checklist</button></h2>
+   <section class="card"><h2><span class="ht"><span class="hi">${ico('check')}</span>Tâches à réaliser</span><button class="lk" data-act="go" data-v="taches">Checklist</button></h2>
     ${list(jr.concat(mine.length?mine:rest).slice(0,7),'Toutes les tâches du mois sont terminées.',t=>{const late=deadline(t)<new Date();return `<div class="item click" data-act="go" data-v="taches"><div class="mn"><div class="tt">${esc(t.titre)}</div><div class="sub">${t.resp?esc(nm(t.resp)):'Non attribuée'} · ${t.freq==='jour'?'à faire aujourd’hui':'avant le '+fday(deadline(t))}</div></div>${late?pill('red','En retard'):pill(TSTAT[t.statut][1],TSTAT[t.statut][0])}</div>`})}
     ${mine.length?`<div class="sub" style="margin-top:6px">Vos tâches attribuées sont affichées en premier.</div>`:''}</section>
-   <section class="card"><h2>Températures<button class="lk" data-act="go" data-v="temperatures">Relevés</button></h2>${tempCards(true)}</section>
+   <section class="card"><h2><span class="ht"><span class="hi">${ico('thermo')}</span>Températures</span><button class="lk" data-act="go" data-v="temperatures">Relevés</button></h2>${tempCards(true)}</section>
    ${gardeCard()}
    ${planCard()}
-   ${menageCard()}
    ${absCard()}
-   <section class="card"><h2>Dernières modifications</h2>
+   <section class="card"><h2><span class="ht"><span class="hi">${ico('clock')}</span>Dernières modifications</span></h2>
     ${list(S.audit.slice(0,8),'Aucune activité enregistrée.',a=>`<div class="item"><div class="mn"><div>${esc(nm(a.uid))} ${esc(a.txt)}</div><div class="sub">${fdt(a.ts)}</div></div></div>`)}</section>
-  </div>`;
+  </div></div>`;
 }
 
 function vPassation(){
@@ -2209,7 +2233,7 @@ function absCard(){
   const td=todayStr(),lim=ymd(new Date(Date.now()+14*DAY));
   const now=absentsOn(td);
   const next=S.conges.filter(c=>c.statut==='valide'&&c.fin>=td&&c.debut<=lim).sort((a,b)=>a.debut.localeCompare(b.debut)).slice(0,6);
-  return `<section class="card"><h2>Absences<button class="lk" data-act="go" data-v="conges">Planning</button></h2>${now.length?`<div class="note info" style="margin-bottom:8px">Absent${now.length>1?'s':''} aujourd’hui : ${now.map(c=>esc(nm(c.staff))).join(', ')}</div>`:''}${list(next,'Aucune absence prévue dans les 14 jours.',c=>`<div class="item"><div class="mn"><div class="tt">${esc(nm(c.staff))}</div><div class="sub">${fdate(c.debut)} au ${fdate(c.fin)} · ${esc(c.type)}</div></div></div>`)}</section>`;
+  return `<section class="card"><h2><span class="ht"><span class="hi">${ico('cal')}</span>Absences</span><button class="lk" data-act="go" data-v="conges">Planning</button></h2>${now.length?`<div class="note info" style="margin-bottom:8px">Absent${now.length>1?'s':''} aujourd’hui : ${now.map(c=>esc(nm(c.staff))).join(', ')}</div>`:''}${list(next,'Aucune absence prévue dans les 14 jours.',c=>`<div class="item"><div class="mn"><div class="tt">${esc(nm(c.staff))}</div><div class="sub">${fdate(c.debut)} au ${fdate(c.fin)} · ${esc(c.type)}</div></div></div>`)}</section>`;
 }
 function cgItem(c){
   const st={demande:['amber','En attente'],valide:['green','Validée'],refuse:['red','Refusée']}[c.statut]||['grey',c.statut];
@@ -2305,7 +2329,7 @@ function gardeBanner(){
 function gardeCard(){
   const td=todayStr(),tm=ymd(new Date(Date.now()+DAY));const has=gardeRows().length>0;
   const a=gardeOn(td),b=gardeOn(tm);const nx=gardeRows().filter(r=>r.d>td&&gardeUs(r)).sort((x,y)=>x.d.localeCompare(y.d))[0];
-  return `<section class="card"><h2>Pharmacie de garde<button class="lk" data-act="go" data-v="garde">Détail</button></h2>${has?
+  return `<section class="card"><h2><span class="ht"><span class="hi">${ico('shield')}</span>Pharmacie de garde</span><button class="lk" data-act="go" data-v="garde">Détail</button></h2>${has?
    `<div class="sub" style="margin-bottom:4px">Aujourd’hui</div>${a.length?`<div class="list">${a.slice(0,3).map(r=>`<div class="item ${gardeUs(r)?'gus':''}">${gardeLine(r)}</div>`).join('')}</div>`:'<div class="empty">Aucune garde enregistrée aujourd’hui.</div>'}
     ${b.length?`<div class="sub" style="margin:10px 0 4px">Demain</div><div class="list">${b.slice(0,2).map(r=>`<div class="item">${gardeLine(r)}</div>`).join('')}</div>`:''}
     ${nx?`<div class="sub" style="margin-top:10px">Prochaine garde de notre pharmacie : <b>${fdate(nx.d)}</b></div>`:''}`
@@ -2349,7 +2373,7 @@ function planCard(){
   const td=todayStr();const rows=planRows().map(p=>({p,d:planDay(p,td)}));const dow=pd(td).getDay();
   const w=rows.filter(r=>r.d.t==='work'),o=rows.filter(r=>r.d.t!=='work');
   const fe=ferie(td),nf=nextFerie();
-  return `<section class="card"><h2>Équipe aujourd’hui<button class="lk" data-act="go" data-v="planning">Planning</button></h2>
+  return `<section class="card"><h2><span class="ht"><span class="hi">${ico('users')}</span>Équipe aujourd’hui</span><button class="lk" data-act="go" data-v="planning">Planning</button></h2>
    ${dow===0?'<div class="empty">Dimanche : officine fermée.</div>':fe?`<div class="note info">Jour férié : ${esc(fe)}</div>`:''}
    ${w.length?`<div class="list">${w.map(r=>`<div class="item"><span class="av sm">${esc(ini(r.p.n))}</span><div class="mn"><div class="tt">${esc(r.p.n)}</div></div><span class="sub">${esc(r.d.x)}</span></div>`).join('')}</div>`:(dow!==0&&!fe?'<div class="empty">Personne n’est prévu aujourd’hui.</div>':'')}
    ${o.length&&dow!==0&&!fe?`<div class="sub" style="margin-top:8px">${o.map(r=>esc(r.p.n)+' ('+esc(r.d.t==='conge'?'congé':r.d.t==='ecole'?'école':r.d.t==='ailleurs'?r.d.x:'repos')+')').join(' · ')}</div>`:''}
@@ -2445,7 +2469,7 @@ function zStat(z){const n=z.taches.length;const d=z.taches.filter(t=>tDone(z,t))
 const shortWho=r=>{const d=new Date(r.ts);return nm(r.by)+', '+(d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}))};
 function menageCard(){
   const zs=layZones();const n=zs.length;const d=zs.filter(z=>zStat(z).cls==='ok').length;const pct=n?Math.round(d/n*100):0;
-  return `<section class="card"><h2>Plan & ménage<button class="lk" data-act="go" data-v="menage">Plan</button></h2>
+  return `<section class="card"><h2><span class="ht"><span class="hi">${ico('map')}</span>Plan & ménage</span><button class="lk" data-act="go" data-v="menage">Plan</button></h2>
    <div style="display:flex;justify-content:space-between"><b>${d} / ${n} zones faites</b><span class="sub">${pct} %</span></div><div class="bar"><i style="width:${pct}%"></i></div></section>`}
 function planInner(zs,edit,sel){
   const isCpt=z=>/^cpt/.test(z.id);
@@ -2916,7 +2940,7 @@ const A={
   notifOn(){try{const r=Notification.requestPermission();(r&&r.then?r:Promise.resolve()).then(()=>{beep();render()})}catch(e){toast('Notifications indisponibles dans cette vue : ouvrez PharmaManager dans le navigateur.','err')}},
   notifTest(){sysNotify('Notification de test : tout fonctionne.','pm-test');toast('Notification de test envoyée (elle s’affiche quand la fenêtre est en arrière-plan).')},
   gdf(d){S.f.gd=d.k;render()},
-  gardeOpen(){const g=S.garde||{};modalView(`<h2>Pharmacie de garde</h2>
+  gardeOpen(){const g=S.garde||{};modalView(`<h2><span class="ht"><span class="hi">${ico('shield')}</span>Pharmacie de garde</span></h2>
    <div class="sub">Source : feuille Google « Gardes-Pharma-Fourmies », page « historique ». Pour une lecture directe, la feuille doit être partagée en lecture pour « toute personne disposant du lien ». La lecture en direct fonctionne depuis la version hébergée ; sinon, utilisez un fichier exporté.</div>
    <label class="fl">Lien de la feuille Google<input id="gu" value="${esc(g.url||'')}" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
    <label class="fl">Nom de la page<input id="gt" value="${esc(g.tab||'historique')}"></label>
