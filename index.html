@@ -410,6 +410,8 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
 .stk td{display:flex;justify-content:space-between;gap:12px;border:0!important;padding:5px 0!important;text-align:right!important;white-space:normal!important;min-width:0}
 .stk td::before{content:attr(data-label);font-weight:600;color:var(--muted);text-align:left;flex:none}.stk td[data-label=""]::before{content:none}.stk td:empty{display:none}.stk td[colspan]{display:block;text-align:center!important}
 }
+html[data-fs=p] body{zoom:.92}html[data-fs=g] body{zoom:1.14}
+.msgp{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;width:100%;padding:8px 4px;border-radius:10px;cursor:pointer}.msgp:hover{background:var(--sky)}.msgp .cvt{flex:1;min-width:0;display:flex;flex-direction:column}.msgp small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.msgp .cvd{font-size:11px;color:var(--muted)}
 </style>
 
 <div class="shell">
@@ -2262,7 +2264,7 @@ const FACADE='<svg class="bld" viewBox="0 0 560 238" fill="none" stroke="#fff" s
 const PALS={vert:'Vert pharmacie',bleu:'Bleu nuit',rose:'Rose doux'};
 const thKey=()=>'pm_th_'+(uid||'x');
 function getTh(){try{return JSON.parse(localStorage.getItem(thKey())||localStorage.getItem('pm_th_last')||'{}')}catch(e){return {}}}
-function applyTheme(){const t=getTh(),h=document.documentElement;if(t.pal&&t.pal!=='vert')h.setAttribute('data-pal',t.pal);else h.removeAttribute('data-pal');
+function applyTheme(){const t=getTh(),h=document.documentElement;if(t.fs&&t.fs!=='n')h.setAttribute('data-fs',t.fs);else h.removeAttribute('data-fs');if(t.pal&&t.pal!=='vert')h.setAttribute('data-pal',t.pal);else h.removeAttribute('data-pal');
   if(t.mode==='dark'||t.mode==='light')h.setAttribute('data-theme',t.mode);else h.removeAttribute('data-theme');
   const sn=season();h.setAttribute('data-season',sn);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(h).getPropertyValue('--navy').trim()||'#0b4a33'}
 function season(d){d=d||new Date();const m=d.getMonth()+1,j=d.getDate();if((m===12)||(m===1&&j<=6))return 'noel';if(m===1||m===2)return 'hiver';if(m>=3&&m<=5)return 'printemps';if(m>=6&&m<=8)return 'ete';return 'automne'}
@@ -2294,7 +2296,8 @@ function weekCard(){
   return `<section class="card ac-b"><h2><span class="ht"><span class="hi">${ico('list')}</span>Cette semaine</span></h2><div class="wk">${data.map(x=>`<div class="col ${x.d===todayStr()?'today':''}"><div class="bars"><i class="b1" style="height:${Math.round(x.tk/mx*70)}px" title="${x.tk} tâche(s) du jour faites"></i><i class="b2" style="height:${Math.round(x.tp/mx*70)}px" title="${x.tp} relevé(s) de température"></i></div><div class="d">${L[pd(x.d).getDay()]}${x.d.slice(8)}</div></div>`).join('')}</div><div class="lgd"><span><i style="background:var(--green)"></i>Tâches du jour faites</span><span><i style="background:var(--blue)"></i>Relevés de température</span></div></section>`}
 function apparenceCard(){const t=getTh();const pal=t.pal||'vert',mode=t.mode||'auto';
   return `<section class="card"><h2><span class="ht"><span class="hi">${ico('sliders')}</span>Apparence</span></h2><div class="sub" style="margin-bottom:6px">Couleurs de l’application</div><div class="chips">${Object.keys(PALS).map(k=>`<button class="chip" aria-pressed="${pal===k}" data-act="setPal" data-k="${k}">${PALS[k]}</button>`).join('')}</div>
-   <div class="sub" style="margin:12px 0 6px">Mode</div><div class="chips">${[['auto','Automatique'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button class="chip" aria-pressed="${mode===k}" data-act="setMode" data-k="${k}">${l}</button>`).join('')}</div><div class="sub" style="margin-top:8px">Ce choix est enregistré pour votre profil sur cet appareil.</div></section>`}
+   <div class="sub" style="margin:12px 0 6px">Mode</div><div class="chips">${[['auto','Automatique'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button class="chip" aria-pressed="${mode===k}" data-act="setMode" data-k="${k}">${l}</button>`).join('')}</div><div class="sub" style="margin:12px 0 6px">Taille du texte</div><div class="chips">${[['p','Petit'],['n','Normal'],['g','Grand']].map(([k,l])=>`<button class="chip" aria-pressed="${(t.fs||'n')===k}" data-act="setFs" data-k="${k}">${l}</button>`).join('')}</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" data-act="newsOpen">${ico('bell')} Voir les nouveautés</button></div><div class="sub" style="margin-top:8px">Ces choix sont enregistrés pour votre profil sur cet appareil. Raccourcis clavier : touche G puis A (accueil), M (messages), I (infos), T (tâches), P (planning), K (calendrier), C (congés), O (ouverture/fermeture), X (mode comptoir).</div></section>`}
 
 let pwaEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pwaEv=e;if(S.view==='accueil')render()});
 const isStandalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -2341,6 +2344,7 @@ function vAccueil(){
     ${list(jr.concat(mine.length?mine:rest).slice(0,7),'Toutes les tâches du mois sont terminées.',t=>{const late=deadline(t)<new Date();return `<div class="item click" data-act="go" data-v="taches"><div class="mn"><div class="tt">${esc(t.titre)}</div><div class="sub">${t.resp?esc(nm(t.resp)):'Non attribuée'} · ${t.freq==='jour'?'à faire aujourd’hui':'avant le '+fday(deadline(t))}</div></div>${late?pill('red','En retard'):pill(TSTAT[t.statut][1],TSTAT[t.statut][0])}</div>`})}
     ${mine.length?`<div class="sub" style="margin-top:6px">Vos tâches attribuées sont affichées en premier.</div>`:''}</section>
    <section class="card ac-b"><h2><span class="ht"><span class="hi">${ico('thermo')}</span>Températures</span><button class="lk" data-act="go" data-v="temperatures">Relevés</button></h2>${tempCards(true)}</section>
+   ${msgCard()}
    ${weekCard()}
    ${gardeCard()}
    ${weekendCard()}
@@ -2723,6 +2727,11 @@ function gardeCard(){
     ${b.length?`<div class="sub" style="margin:10px 0 4px">Demain</div><div class="list">${b.slice(0,2).map(r=>`<div class="item">${gardeLine(r)}</div>`).join('')}</div>`:''}
     ${nx?`<div class="sub" style="margin-top:10px">Prochaine garde de notre pharmacie : <b>${fdate(nx.d)}</b></div>`:''}`
    :'<div class="empty">Tableau des gardes non chargé.'+(canPat?' <button class="btn sm" data-act="gardeOpen">Configurer</button>':'')+'</div>'}</section>`}
+function msgCard(){
+  const all=(S.chat||[]).filter(m=>m.a==='all'||m.a===uid||m.de===uid).sort((a,b)=>b.ts-a.ts);if(!all.length)return '';
+  const un=chatUnread();const show=all.filter(m=>m.de!==uid&&(m.a==='all'||m.a===uid)).slice(0,3);
+  return `<section class="card ac-b"><h2><span class="ht"><span class="hi">${ico('chat')}</span>Messages${un?` <span class="cnt hot" style="margin-left:6px">${un}</span>`:''}</span><button class="lk" data-act="go" data-v="messages">Ouvrir</button></h2>
+   ${show.length?show.map(m=>`<button class="msgp" data-act="cvOpen" data-k="${m.a==='all'?'all':m.de}"><span class="av sm">${esc(ini(nm(m.de)))}</span><span class="cvt"><b>${esc(nm(m.de))}${m.a==='all'?' · équipe':''}${m.urg?' ⚠':''}</b><small>${esc(m.texte)}</small></span><span class="cvd">${new Date(m.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span></button>`).join(''):'<div class="empty">Aucun message reçu.</div>'}</section>`}
 function weekendCard(){
   if(!gardeRows().length)return '';
   const now=new Date();const dow=now.getDay();const add=dow===0?-1:(6-dow);const sat=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+add));const sun=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+add+1));
@@ -3266,6 +3275,7 @@ function render(){
   window.scrollTo(0,sy);
   if(S._lv!==S.view){S._lv=S.view;const mn=$('#main');mn.classList.remove('pgin');void mn.offsetWidth;mn.classList.add('pgin');
     if(!window.matchMedia('(prefers-reduced-motion:reduce)').matches)mn.querySelectorAll('.kpi .n').forEach(e=>{const v=+e.textContent;if(!(v>0&&v<10000)||String(v)!==e.textContent.trim())return;const t0=performance.now();const st=n=>{const p=Math.min(1,(n-t0)/700);e.textContent=Math.round(v*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(st);else e.textContent=v};e.textContent='0';requestAnimationFrame(st)})}
+  if(uid&&!S._nw){S._nw=1;let sn='';try{sn=localStorage.getItem('pm_news')}catch(e){}if(sn!==NEWS_ID)setTimeout(()=>{if(!document.querySelector('.modal,#cmdk'))newsOpen()},1200)}
   document.querySelectorAll('#main .tblw table:not(.cal):not(.cgt):not(.plt)').forEach(t=>{const hs=Array.from(t.querySelectorAll('thead th')).map(h=>h.textContent.trim());if(!hs.length)return;t.classList.add('stk');t.querySelectorAll('tbody tr').forEach(tr=>Array.from(tr.children).forEach((td,i)=>{if(td.tagName==='TD'&&!td.dataset.label)td.dataset.label=hs[i]||''}))});
   applyTheme();if(S.view==='accueil')loadWx();celebrate();
   {let b=document.getElementById('bnav');if(!b){b=document.createElement('nav');b.id='bnav';b.className='bnav';b.setAttribute('aria-label','Navigation');document.body.appendChild(b)}
@@ -3302,6 +3312,12 @@ document.addEventListener('keydown',e=>{if(!uid)return;if((e.ctrlKey||e.metaKey)
 setInterval(()=>{const c=document.getElementById('cclk');if(c)c.textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})},15000);
 setInterval(()=>{if(S.view==='comptoir'&&uid&&!document.hidden)render()},120000);
 (function(){const f=()=>{let b=document.getElementById('offb');if(!navigator.onLine){if(!b){b=document.createElement('div');b.id='offb';b.setAttribute('role','status');b.textContent='Hors ligne : vos modifications seront envoyées au retour du réseau.';document.body.appendChild(b)}}else if(b)b.remove()};addEventListener('online',f);addEventListener('offline',f);f()})();
+const NEWS_ID='2026-12-14b';
+const NEWS=[['chat','Messagerie','Conversations façon SMS avec toute l’équipe ou un collègue : message urgent, réactions, accusés de lecture, réponses rapides, mode muet.'],['search','Recherche rapide','Ctrl+K (ou la loupe en haut) pour aller n’importe où : pages, infos, tâches, collègues.'],['cal','Calendrier de l’officine','Planning, congés, garde, fériés et tâches sur un seul mois. Touchez un jour pour le détail.'],['check','Ouverture / fermeture','Checklists signées avec nom et heure, remises à zéro chaque jour. Les titulaires peuvent modifier les listes.'],['monitor','Mode comptoir','Un grand écran pour l’arrière-boutique : heure, présents, garde, infos, tâches, alertes.'],['users','Congés : résumé du mois','Qui est absent ce mois-ci, quelles dates, combien de jours, en haut de la page.'],['home','Mobile plus confortable','Calendrier et tableaux sans défilement latéral, barre du bas avec Messages.'],['sliders','Apparence','Taille du texte (petit, normal, grand) et raccourcis clavier (G puis une lettre).']];
+function newsOpen(){modalView(`<h2>Nouveautés de PharmaManager</h2><div class="list">${NEWS.map(([i,t,d])=>`<div class="item" style="align-items:flex-start"><span class="hi" style="flex:none">${ico(i)}</span><div class="mn"><div class="tt">${esc(t)}</div><div class="sub" style="white-space:normal">${esc(d)}</div></div></div>`).join('')}</div><div class="mfoot"><button class="btn pri" data-act="close">C’est noté</button></div>`);try{localStorage.setItem('pm_news',NEWS_ID)}catch(e){}}
+let gKey=0;document.addEventListener('keydown',e=>{if(!uid||e.ctrlKey||e.metaKey||e.altKey)return;const tg=(e.target||{}).tagName||'';if(/INPUT|TEXTAREA|SELECT/.test(tg)||document.querySelector('.modal,#cmdk'))return;const k=e.key.toLowerCase();
+  if(gKey&&Date.now()-gKey<1300){gKey=0;const m={a:'accueil',m:'messages',i:'passation',t:'taches',p:'planning',k:'calendrier',c:'conges',o:'routine',x:'comptoir'}[k];if(m&&VIEWS[m]){e.preventDefault();A.go({v:m})}return}
+  if(k==='g'){gKey=Date.now()}});
 function openPass(id){
   const p=S.pass.find(x=>x.id===id);if(!p)return;
   const lu=Object.entries(p.lu||{});
@@ -3487,6 +3503,8 @@ const A={
   swapDel(d){const s=S.swaps.find(x=>x.id===d.id);if(!s||!(canValid()||(s.auteur===uid&&s.statut==='attente')))return;
     peAsk('Annuler cet échange de créneau ?'+(s.statut==='valide'?' Le planning reviendra à la normale.':''),()=>W(async()=>{await db.doc('swaps/'+s.id).delete();log('planning','a annulé un échange de créneau ('+fdate(s.date)+')')},'Échange annulé'))},
   setPal(d){const t=getTh();t.pal=d.k;try{localStorage.setItem(thKey(),JSON.stringify(t));localStorage.setItem('pm_th_last',JSON.stringify(t))}catch(e){}applyTheme();render()},
+  setFs(d){const t=getTh();t.fs=d.k;try{localStorage.setItem(thKey(),JSON.stringify(t));localStorage.setItem('pm_th_last',JSON.stringify(t))}catch(e){}applyTheme();render()},
+  newsOpen(){newsOpen()},
   setMode(d){const t=getTh();t.mode=d.k==='auto'?'':d.k;try{localStorage.setItem(thKey(),JSON.stringify(t));localStorage.setItem('pm_th_last',JSON.stringify(t))}catch(e){}applyTheme();render()},
   instGo(){if(!pwaEv)return;pwaEv.prompt();pwaEv.userChoice.finally(()=>{pwaEv=null;render()})},
   instNo(){try{localStorage.setItem('pm_inst_no','1')}catch(e){}render()},
