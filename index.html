@@ -10,6 +10,7 @@
 <script src="firebase-shim.js"></script>
 <title>PharmaManager</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b2545'/%3E%3Cpath fill='%231f9d6b' d='M25 10h14v15h15v14H39v15H25V39H10V25h15z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M18 32h8l3-6 5 12 3-6h9'/%3E%3C/svg%3E">
+
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -191,7 +192,7 @@ tr.done td{color:var(--muted)}tr.done td strong{text-decoration:line-through}
 .planw{overflow-x:auto;border:2px solid var(--line);border-radius:14px;background:var(--card)}.plansvg{display:block;width:100%;min-width:820px;height:auto;font-family:var(--font)}
 .plansvg .zg{cursor:pointer;outline:none}.plansvg .zo{stroke:#3b4a60;stroke-linecap:butt}.plansvg .zs{stroke-linecap:butt;transition:stroke .15s}.plansvg .zs.none{stroke:#e0555a}.plansvg .zs.ok{stroke:#2fae78}.plansvg .zs.na{stroke:var(--line)}.plansvg .zp{stroke:url(#ppr);stroke-opacity:.35;stroke-linecap:butt}.plansvg .zc{stroke-opacity:0;stroke:#fff;stroke-opacity:.55;stroke-width:1.5;stroke-dasharray:16 12;stroke-linecap:butt;fill:none}
 .plansvg .zt{font-size:15px;font-weight:700;fill:#1c2a3f}.plansvg .zl{fill:#fff;fill-opacity:.94;stroke:#9aa8bd;stroke-width:1.2;filter:drop-shadow(0 1px 1px rgba(11,27,51,.25))}.plansvg .zg.none .zl{stroke:#d1474d;stroke-width:1.8}.plansvg .zg.ok .zl{fill:#e7f7ef;stroke:#1f9b68;stroke-width:1.8}.plansvg .zg.ok .zt{fill:#14804f;font-weight:800}
-.plansvg .zg:hover .zb,.plansvg .zg:focus-visible .zb{filter:brightness(.92)}.plansvg .zg:focus-visible .zt{text-decoration:underline}
+.plansvg.edit{touch-action:none;cursor:default}.plansvg.edit .zg{cursor:move}.plansvg .zg.sel .zb{stroke:#2563eb;stroke-width:3.5}.plansvg .zg:hover .zb,.plansvg .zg:focus-visible .zb{filter:brightness(.92)}.plansvg .zg:focus-visible .zt{text-decoration:underline}
 .plansvg .dk{fill:none;stroke:#8a97ab;stroke-width:2}.plansvg .dk.f{fill:#e9eef6;stroke:#3b4a60;stroke-width:3}.plansvg .dk.d{stroke:#8a97ab;stroke-dasharray:6 5}.plansvg .zh{stroke:transparent;stroke-linecap:butt}.plegend{display:flex;gap:14px;align-items:center;margin:10px 2px 0;font-size:13px}.plegend i{display:inline-block;width:22px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
 </style>
 
@@ -1883,7 +1884,7 @@ const CTYPES=['Congés payés','Récupération','Sans solde','Arrêt maladie','A
 const pill=(c,t)=>`<span class="pill p-${c}">${esc(t)}</span>`;
 
 /* ---------- état ---------- */
-const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,lay:null,pf:[],perim:[],perimArch:[],recap:[],plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
+const S={view:'accueil',pass:[],cmd:[],tach:[],temp:[],docs:[],pat:[],audit:[],roles:{},team:{},garde:null,gardeLive:null,lay:null,pf:[],perim:[],perimArch:[],recap:[],plan:null,top:null,ansmMeta:null,ansm:[],excl:[],conges:[],swaps:[],tj:[],passAll:[],cfgT:[],cfgTemp:[],
   prefs:{passation:true,rupture:true,deadline:true,done:true,mensuel:true,temp:true,lastSeen:0},
   names:{},staff:{},cfgO:{},loaded:{},f:{pass:'open',cmd:'actif',pat:'open',mois:monthKey(),cat:'all',q:''}};
 let db,user,dl,uid=null,pid=null,isAdmin=false,canPat=false,platAdmin=false,canW=true,ready=false;
@@ -2339,8 +2340,7 @@ function planDay(p,ds){
   const dow=pd(ds).getDay();if(dow===0)return{t:'off',x:'—'};
   const fe=ferie(ds);if(fe)return{t:'ferie',x:'Férié'};
   const sid=planStaff(p);if(sid&&S.conges.some(c=>c.statut==='valide'&&c.staff===sid&&c.debut<=ds&&ds<=c.fin))return{t:'conge',x:'Congé'};
-  let x=(p.j&&p.j[dow])||'';
-  if(p.altRef&&p.alt&&p.alt[dow]){const w=Math.round((pd(weekStart(ds))-pd(weekStart(p.altRef)))/(7*DAY));if(w%2===0)x=p.alt[dow]}
+  let x=planX(p,ds);
   if(!x)return{t:'off',x:'Repos'};
   if(/[ée]cole/i.test(x))return{t:'ecole',x:x};
   if(!planHours(x))return{t:'ailleurs',x:x};
@@ -2361,12 +2361,23 @@ function vPlanning(){
   const rows=planRows();
   const head=days.map((d,i)=>`<th class="${d===td?'tdy':''}">${JL[i+1].slice(0,3)}.<br><span class="sub">${d.slice(8)}/${d.slice(5,7)}</span></th>`).join('');
   const body=rows.map((p,ix)=>{const tot=[1,2,3,4,5,6].reduce((a,k)=>a+planHours((p.j||{})[k]),0);
-    return `<tr><td class="nm"><strong>${esc(p.n)}</strong>${p.altRef&&p.alt?`<div class="sub">1 semaine sur 2 : ${Object.keys(p.alt).map(k=>JL[k].toLowerCase()).join(', ')}</div>`:''}</td>${days.map(d=>{const x=planDay(p,d);return `<td class="${x.t}">${esc(x.x)}</td>`}).join('')}<td>${fh(tot)}</td>${isAdmin?`<td style="white-space:nowrap"><button class="btn sm" data-act="planEdit" data-i="${ix}">Modifier</button> <button class="btn sm danger" data-act="planDel" data-i="${ix}" aria-label="Retirer">${ico('trash')}</button></td>`:''}</tr>`}).join('');
+    return `<tr><td class="nm"><strong>${esc(p.n)}</strong>${p.altRef&&p.alt?`<div class="sub">1 semaine sur 2 : ${Object.keys(p.alt).map(k=>JL[k].toLowerCase()).join(', ')}</div>`:''}</td>${days.map(d=>{const x=planDay(p,d);return `<td class="${x.t}">${swapHit(p,d)?'<span title="Échange de créneau" aria-label="Échange de créneau">⇄ </span>':''}${esc(x.x)}</td>`}).join('')}<td>${fh(tot)}</td>${isAdmin?`<td style="white-space:nowrap"><button class="btn sm" data-act="planEdit" data-i="${ix}">Modifier</button> <button class="btn sm danger" data-act="planDel" data-i="${ix}" aria-label="Retirer">${ico('trash')}</button></td>`:''}</tr>`}).join('');
   const f=ymd(new Date(pd(ws).getFullYear(),pd(ws).getMonth(),pd(ws).getDate()+5));
   return `<div class="toolbar"><div class="sub">Horaires habituels, congés validés et jours fériés pris en compte.</div>${isAdmin?`<button class="btn pri" data-act="planAdd">${ico('plus')} Ajouter une personne</button>`:''}</div>
    <section class="card tblw"><h2><span>Semaine du ${fdate(ws)} au ${fdate(f)}</span><span><button class="btn sm" data-act="pwMove" data-d="-1" aria-label="Semaine précédente">‹</button> <button class="btn sm" data-act="pwMove" data-d="0">Cette semaine</button> <button class="btn sm" data-act="pwMove" data-d="1" aria-label="Semaine suivante">›</button></span></h2>
    <table class="plt" style="min-width:760px"><thead><tr><th class="nm"></th>${head}<th>Heures / sem.</th>${isAdmin?'<th></th>':''}</tr></thead><tbody>${body}</tbody></table>
-   <div class="sub" style="margin-top:8px">Dimanche : fermé. Heures par semaine calculées sur les horaires habituels (hors congés et jours fériés).</div></section>`}
+   <div class="sub" style="margin-top:8px">Dimanche : fermé. Heures par semaine calculées sur les horaires habituels (hors congés et jours fériés). ⇄ = échange de créneau validé.</div></section>
+   ${swapSection()}`}
+const SWL={attente:['En attente du collègue','amber'],accepte:['À valider','blue'],valide:['Validé','green'],refuse:['Refusé','red']};
+const swapMine=s=>s.from===uid||s.to===uid;
+const swapDesc=s=>esc(nm(s.from))+' cède son créneau du <b>'+fdate(s.date)+'</b> à '+esc(nm(s.to))+(s.back?', et '+esc(nm(s.to))+' cède le <b>'+fdate(s.back)+'</b> en échange':'');
+function swapSection(){
+  const td=todayStr();const vis=S.swaps.filter(s=>(swapMine(s)||canValid())&&(s.statut==='attente'||s.statut==='accepte'||(s.back||s.date)>=td||s.ts>Date.now()-7*864e5)).sort((a,b)=>b.date.localeCompare(a.date));
+  return `<section class="card"><h2>Échanges de créneaux<button class="btn sm pri" data-act="swapNew">${ico('plus')} Proposer un échange</button></h2>
+   <div class="sub" style="margin-bottom:8px">Vous cédez un jour à un collègue (avec, si vous voulez, un jour qu’il vous cède en retour). Le collègue accepte, puis un responsable valide : le planning et le récap comptable sont alors mis à jour.</div>
+   ${vis.length?`<div class="list">${vis.map(s=>{const st=SWL[s.statut]||['—','gray'];const mine=s.to===uid;
+    return `<div class="item" style="flex-wrap:wrap"><div class="mn" style="min-width:220px"><div class="tt">${swapDesc(s)}</div><div class="sub">${s.note?esc(s.note)+' · ':''}demandé par ${esc(nm(s.auteur))}</div></div><span class="pill ${st[1]}">${st[0]}</span>
+    <span style="display:flex;gap:6px;flex-wrap:wrap">${s.statut==='attente'&&mine?`<button class="btn sm pri" data-act="swapAnswer" data-id="${s.id}" data-s="ok">J’accepte</button><button class="btn sm" data-act="swapAnswer" data-id="${s.id}" data-s="no">Refuser</button>`:''}${s.statut==='accepte'&&canValid()?`<button class="btn sm pri" data-act="swapDecide" data-id="${s.id}" data-s="valide">Valider</button><button class="btn sm" data-act="swapDecide" data-id="${s.id}" data-s="refuse">Refuser</button>`:''}${(canValid()||(s.auteur===uid&&s.statut==='attente'))?`<button class="btn sm danger" data-act="swapDel" data-id="${s.id}" aria-label="Annuler l’échange">${ico('trash')}</button>`:''}</span></div>`}).join('')}</div>`:'<div class="empty">Aucun échange en cours.</div>'}</section>`}
 const PLF=()=>[1,2,3,4,5,6].map(k=>({n:'j'+k,l:JL[k]+' (ex. 9h-12h · 14h-19h, École, ou autre lieu ; vide = repos)'})).concat([{n:'altref',l:'Semaine alternée (1 semaine sur 2) : choisissez un jour d’une semaine concernée',t:'date'}],[1,2,3,4,5,6].map(k=>({n:'a'+k,l:'Semaine alternée · '+JL[k]+' (vide = comme d’habitude)'})));
 const planInit=p=>Object.assign({nom:p.n,altref:p.altRef||''},Object.fromEntries([1,2,3,4,5,6].map(k=>['j'+k,(p.j||{})[k]||''])),Object.fromEntries([1,2,3,4,5,6].map(k=>['a'+k,(p.alt||{})[k]||''])));
 function planSave(i,v){const rows=JSON.parse(JSON.stringify(planRows()));const j={};[1,2,3,4,5,6].forEach(k=>{j[k]=String(v['j'+k]||'').trim()});const p={n:v.nom.trim(),j};if(v.altref){const alt={};[1,2,3,4,5,6].forEach(k=>{const x=String(v['a'+k]||'').trim();if(x)alt[k]=x});if(Object.keys(alt).length){p.altRef=weekStart(v.altref);p.alt=alt}}if(i==null)rows.push(p);else rows[i]=p;return db.doc('config/planning').set({people:rows})}
@@ -2384,7 +2395,7 @@ function pushPass(d){const who=nm(uid);
   else pushOut({sfx:'equipe',title:(d.urgent?'Info urgente de ':'Nouvelle info de ')+who,gen:'Ouvrez PharmaManager pour la lire.',msg:d.titre,prio:d.urgent?5:3,tags:[d.urgent?'rotating_light':'memo']})}
 function pushConge(staff,v,statut){if(statut!=='demande')return;pushOut({sfx:'conges',title:'Demande de congés',gen:'Une demande attend votre validation.',msg:nm(staff)+' · du '+fdate(v.debut)+' au '+fdate(v.fin),prio:4,tags:['palm_tree']})}
 function pushDecision(c,st){pushOut({sfx:'u-'+c.staff,title:'Votre demande de congés',gen:'Votre demande a été '+(st==='valide'?'validée.':'refusée.'),msg:'Du '+fdate(c.debut)+' au '+fdate(c.fin)+' : '+(st==='valide'?'validée':'refusée'),prio:3,tags:[st==='valide'?'white_check_mark':'x']})}
-const ntopics=()=>{const n=ntfyCfg();if(!n)return[];const t=[{k:n.topic+'-equipe',l:'Équipe',d:'Infos importantes, commandes urgentes, anomalies de température'},{k:n.topic+'-u-'+uid,l:'Personnel',d:'Messages privés pour vous'+(canValid()?'':', décisions sur vos congés')}];if(canValid())t.push({k:n.topic+'-conges',l:'Congés à valider',d:'Demandes de congés'});return t};
+const ntopics=()=>{const n=ntfyCfg();if(!n)return[];const t=[{k:n.topic+'-equipe',l:'Équipe',d:'Infos importantes, commandes urgentes, anomalies de température'},{k:n.topic+'-u-'+uid,l:'Personnel',d:'Messages privés pour vous'+(canValid()?'':', décisions sur vos congés')}];if(canValid())t.push({k:n.topic+'-conges',l:'Congés et échanges à valider',d:'Demandes de congés et d’échanges de créneaux'});return t};
 const qrSvg=t=>{try{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:1,scalable:true})}catch(e){return ''}};
 function ntfyCard(){
   const n=ntfyCfg();
@@ -2396,13 +2407,14 @@ function ntfyCard(){
    ${isAdmin?`<div style="margin-top:10px"><button class="btn" data-act="ntfyEdit">${n?'Modifier':'Configurer'}</button></div>`:''}</section>`}
 /* ---------- bon de commande Biofrance Synlab (formulaire Google) ---------- */
 const BIOF_URL='https://docs.google.com/forms/d/e/1FAIpQLSdoJf7HTLQPxQFWEuht8LrAHAaJwsNGFgIwHf8ehySlAP9_Tw/viewform';
+const biofUrl=emb=>{const q=new URLSearchParams();if(emb)q.set('embedded','true');q.set('usp','pp_url');q.set('emailAddress','pharmacieglageon@gmail.com');q.set('entry.778100385','JAGIELSKI FREDERIC pharmacien');q.set('entry.1999978223','Pharmacie de Glageon');q.set('entry.2061733191','Site de Fourmies');q.set('entry.505624650',todayStr());return BIOF_URL+'?'+q.toString()};
 function vBiofrance(){
   const emb=!/claude\.(ai|com)|anthropic|usercontent/i.test(location.hostname);
-  return `<div class="toolbar"><div class="sub">Formulaire de commande de matériel de prélèvement auprès de Biofrance Synlab.</div>
-   <a class="btn pri" href="${BIOF_URL}" target="_blank" rel="noopener">${ico('flask')} Ouvrir le bon de commande</a></div>
-   ${emb?`<section class="card" style="padding:0;overflow:hidden"><iframe title="Bon de commande Biofrance Synlab" src="${BIOF_URL}?embedded=true" style="width:100%;height:min(1500px,82vh);min-height:600px;border:0;display:block;background:#fff" loading="lazy">Chargement…</iframe></section>
+  return `<div class="toolbar"><div class="sub">Formulaire de commande de matériel de prélèvement auprès de Biofrance Synlab. Vos coordonnées, le site de Fourmies et la date du jour sont déjà remplis.</div>
+   <a class="btn pri" href="${biofUrl(0)}" target="_blank" rel="noopener">${ico('flask')} Ouvrir le bon de commande</a></div>
+   ${emb?`<section class="card" style="padding:0;overflow:hidden"><iframe title="Bon de commande Biofrance Synlab" src="${biofUrl(1)}" style="width:100%;height:min(1500px,82vh);min-height:600px;border:0;display:block;background:#fff" loading="lazy">Chargement…</iframe></section>
    <div class="sub">Le formulaire ne s’affiche pas ? Utilisez le bouton « Ouvrir le bon de commande ».</div>`
-   :`<section class="card"><h2>Bon de commande Biofrance Synlab</h2><div class="sub" style="margin-bottom:10px">Le formulaire s’ouvre dans un nouvel onglet.</div><a class="btn pri" href="${BIOF_URL}" target="_blank" rel="noopener">${ico('flask')} Ouvrir le bon de commande</a></section>`}`}
+   :`<section class="card"><h2>Bon de commande Biofrance Synlab</h2><div class="sub" style="margin-bottom:10px">Le formulaire s’ouvre dans un nouvel onglet.</div><a class="btn pri" href="${biofUrl(0)}" target="_blank" rel="noopener">${ico('flask')} Ouvrir le bon de commande</a></section>`}`}
 /* ---------- plan de la pharmacie : ménage et tâches par zone ---------- */
 const T_=(t,f)=>({t,f:f||'fixe'});
 const FQ={fixe:'Sans remise à zéro',jour:'Chaque jour',sem:'Chaque semaine',mois:'Chaque mois'};
@@ -2419,7 +2431,10 @@ const LAY0=[];
  L.push(ZL('i3saisons','saisons',262,450,452,450,12,357,438,'middle'),ZL('i3cout','coutellerie',262,452,262,523,12,247,484,'end'),ZL('i3promo','promo',452,452,452,523,12,464,492,'start'),ZL('cpt1','Comptoir 1',298,645,366,645,34,332,692,'middle'),ZL('cpt2','Comptoir 2',398,645,536,645,34,467,610,'middle'),ZL('cpt3','Comptoir 3',540,645,856,645,34,698,692,'middle'),ZL('cpt4','Comptoir 4',884,642,1024,565,32,884,612,'end'),ZL('i3sansordo','Sans ordo',262,525,452,525,12,357,552,'middle'));
 })();
 const DECO=[['r',240,155,67,168],['r',366,155,70,160],['r',262,450,190,75],['l',620,355,618,395],['l',637,333,658,313]];
-const layZones=()=>{const o=S.lay&&S.lay.v===3&&S.lay.ov;return o?LAY0.map(z=>o[z.id]?Object.assign({},z,{nom:o[z.id].nom||z.nom,taches:o[z.id].taches&&o[z.id].taches.length?o[z.id].taches:z.taches}):z):LAY0};
+const GEOK=['x1','y1','x2','y2','w','tx','ty'];
+const layOv=()=>(S.lay&&S.lay.v===3&&S.lay.ov)||{};
+const layZones=()=>{const o=layOv();const out=LAY0.filter(z=>!(o[z.id]&&o[z.id].del)).map(z=>{const c=o[z.id];if(!c)return z;const g={};GEOK.forEach(k=>{if(typeof c[k]==='number')g[k]=c[k]});return Object.assign({},z,g,{nom:c.nom||z.nom,taches:c.taches&&c.taches.length?c.taches:z.taches})});
+  Object.keys(o).forEach(id=>{const c=o[id];if(c&&c.custom&&!c.del)out.push(Object.assign({id,lines:null,an:'middle'},c,{taches:c.taches&&c.taches.length?c.taches:[T_('Ménage / rangement fait','fixe')]}))});return out};
 const tId=t=>norm(t.t).replace(/[^a-z0-9]/g,'').slice(0,28)+'-'+t.f;
 const pkey=f=>f==='fixe'?'fixe':f==='jour'?todayStr():f==='sem'?weekStart(todayStr()):todayStr().slice(0,7);
 const pfId=(z,t)=>pkey(t.f)+'_'+z.id+'_'+tId(t);
@@ -2432,8 +2447,7 @@ function menageCard(){
   const zs=layZones();const n=zs.length;const d=zs.filter(z=>zStat(z).cls==='ok').length;const pct=n?Math.round(d/n*100):0;
   return `<section class="card"><h2>Plan & ménage<button class="lk" data-act="go" data-v="menage">Plan</button></h2>
    <div style="display:flex;justify-content:space-between"><b>${d} / ${n} zones faites</b><span class="sub">${pct} %</span></div><div class="bar"><i style="width:${pct}%"></i></div></section>`}
-function vMenage(){
-  const zs=layZones();
+function planInner(zs,edit,sel){
   const isCpt=z=>/^cpt/.test(z.id);
   const g=zs.map(z=>{const st=zStat(z);const one=z.taches.length===1;const r=one?tDone(z,z.taches[0]):null;const cls=st.cls==='part'?'none':st.cls;
    const dx=z.x2-z.x1,dy=z.y2-z.y1,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)*180/Math.PI,cx=(z.x1+z.x2)/2,cy=(z.y1+z.y2)/2,w=z.w,c=isCpt(z);
@@ -2445,13 +2459,46 @@ function vMenage(){
    const lines=z.lines||[z.nom];const mk=(cls==='ok'?'✓ ':'');const lw=Math.max(...lines.map((t,i)=>t.length+(i===lines.length-1?mk.length:0)))*8.3+18;const ph=22+17*(lines.length-1);
    const px=z.an==='start'?z.tx-8:z.an==='end'?z.tx-lw+8:z.tx-lw/2;
    const tl=lines.map((t,i)=>`<tspan x="${z.tx}" dy="${i?17:0}">${i===lines.length-1?mk:''}${esc(t)}</tspan>`).join('');
-   return `<g class="zg ${cls}" data-act="zoneOpen" data-z="${esc(z.id)}" role="button" tabindex="0" aria-label="${esc(z.nom)} : ${cls==='ok'?'fait':'à faire'}"><title>${esc(z.nom)}${r?' — fait par '+esc(shortWho(r)):''}</title><g transform="translate(${cx},${cy}) rotate(${ang})"><g filter="url(#psh)"><rect x="${-len/2}" y="${-w/2}" width="${len}" height="${w}" rx="4" fill="#0b1b33"/></g>${body}${rr(-len/2-6,-w/2-8,len+12,w+16,'fill="transparent" stroke="none"')}</g>${c?'':`<rect class="zl" x="${px}" y="${z.ty-16}" width="${lw}" height="${ph}" rx="${ph/2>11?9:11}"/><text class="zt" x="${z.tx}" y="${z.ty}" text-anchor="${z.an}">${tl}</text>`}</g>`}).join('');
+   return `<g class="zg ${cls}${edit&&sel===z.id?' sel':''}" ${edit?'':'data-act="zoneOpen" role="button" tabindex="0" '}data-z="${esc(z.id)}" aria-label=""${esc(z.nom)} : ${cls==='ok'?'fait':'à faire'}"><title>${esc(z.nom)}${r?' — fait par '+esc(shortWho(r)):''}</title><g transform="translate(${cx},${cy}) rotate(${ang})"><g filter="url(#psh)"><rect x="${-len/2}" y="${-w/2}" width="${len}" height="${w}" rx="4" fill="#0b1b33"/></g>${body}${rr(-len/2-6,-w/2-8,len+12,w+16,'fill="transparent" stroke="none"')}</g>${c?'':`<rect class="zl" x="${px}" y="${z.ty-16}" width="${lw}" height="${ph}" rx="${ph/2>11?9:11}"/><text class="zt" x="${z.tx}" y="${z.ty}" text-anchor="${z.an}">${tl}</text>`}</g>`}).join('');
   const dk=DECO.map(d=>{if(d[0]!=='r')return `<line class="dk d" x1="${d[1]}" y1="${d[2]}" x2="${d[3]}" y2="${d[4]}"/>`;const [,x,y,wd,h]=d;const v=h>wd;let sh='';const k=v?3:3;for(let i=1;i<k;i++){sh+=v?`<line x1="${x+wd*i/k}" y1="${y+6}" x2="${x+wd*i/k}" y2="${y+h-6}" stroke="#26344b" stroke-opacity=".35" stroke-width="2"/>`:`<line x1="${x+6}" y1="${y+h*i/k}" x2="${x+wd-6}" y2="${y+h*i/k}" stroke="#26344b" stroke-opacity=".35" stroke-width="2"/>`}
    return `<g filter="url(#psh)"><rect x="${x}" y="${y}" width="${wd}" height="${h}" rx="5" fill="url(#pmt)" stroke="#26344b" stroke-width="2.5"/></g><rect x="${x+8}" y="${y+8}" width="${wd-16}" height="${h-16}" rx="3" fill="url(#ppr)" opacity=".4"/>${sh}`}).join('');
   const defs=`<defs><pattern id="ptl" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#f4f6fa"/><rect x="1.5" y="1.5" width="57" height="57" fill="#f9fafc" stroke="#dfe5ee" stroke-width="1.5"/><path d="M0 60L60 0" stroke="#fff" stroke-opacity=".35" stroke-width="10"/></pattern><pattern id="ppr" width="14" height="14" patternUnits="userSpaceOnUse"><rect x="1" y="2" width="4" height="9" rx="1" fill="#fff"/><rect x="6" y="4" width="3" height="7" rx="1" fill="#1c2a3f" opacity=".5"/><rect x="10" y="1" width="3" height="10" rx="1" fill="#ffe08a"/></pattern><linearGradient id="gr-none" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f27a7e"/><stop offset="1" stop-color="#c63b41"/></linearGradient><linearGradient id="gr-ok" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd29a"/><stop offset="1" stop-color="#1f9b68"/></linearGradient><linearGradient id="gr-na" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e8f0"/><stop offset="1" stop-color="#c3cbd8"/></linearGradient><linearGradient id="pmt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1f4f9"/><stop offset="1" stop-color="#d5dce8"/></linearGradient><linearGradient id="pwl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55657d"/><stop offset="1" stop-color="#2b3a52"/></linearGradient><filter id="psh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="#0b1b33" flood-opacity=".32"/></filter></defs>`;
   const ent='<g class="ent"><rect x="300" y="28" width="75" height="18" fill="#f9fafc"/><rect x="308" y="48" width="59" height="16" rx="3" fill="#56667d" opacity=".4"/><line x1="300" y1="30" x2="300" y2="44" stroke="#1c2a3f" stroke-width="5"/><line x1="375" y1="30" x2="375" y2="44" stroke="#1c2a3f" stroke-width="5"/><rect x="302" y="32" width="71" height="9" fill="#bfe6f8" stroke="#6aa9c9" stroke-width="1.5"/><line x1="337.5" y1="32" x2="337.5" y2="41" stroke="#6aa9c9" stroke-width="2"/><path d="M302 46a35 35 0 0 1 35 -34" fill="none" stroke="#8a97ab" stroke-width="1.5" stroke-dasharray="4 3" transform="translate(0,24)"/><path d="M373 46a35 35 0 0 0 -35 -34" fill="none" stroke="#8a97ab" stroke-width="1.5" stroke-dasharray="4 3" transform="translate(0,24)"/><rect x="298" y="76" width="80" height="26" rx="13" fill="#14804f"/><text x="338" y="94" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">Entrée</text><path d="M338 106v14m-7 -7l7 7l7 -7" fill="none" stroke="#14804f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>';
-  return `<div class="toolbar"><div class="sub">Touchez un meuble quand il est fait (touchez à nouveau pour décocher). Il reste coché tant que vous ne le décochez pas.</div>${isAdmin?`<button class="btn" data-act="layEdit">${ico('plus')} Modifier les noms</button>`:''}</div>
-   <div class="plegend" style="margin:0 2px 10px;justify-content:space-between"><b>${zs.filter(z=>zStat(z).cls==='ok').length} / ${zs.length} meubles faits</b><span style="flex:1;max-width:360px;height:8px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(zs.filter(z=>zStat(z).cls==='ok').length/zs.length*100)}%;background:var(--green);margin:0;border-radius:0"></i></span></div><div class="planw"><svg class="plansvg" viewBox="30 20 1080 780" role="group" aria-label="Plan de la pharmacie">${defs}<rect x="40" y="30" width="1060" height="760" rx="8" fill="url(#pwl)"/><rect x="52" y="42" width="1036" height="736" rx="3" fill="url(#ptl)"/><rect x="52" y="42" width="1036" height="736" rx="3" fill="none" stroke="#0b1b33" stroke-opacity=".16" stroke-width="12"/>${dk}${g}${ent}</svg></div>
+  let hnd='';
+  if(edit&&sel){const z=zs.find(x=>x.id===sel);if(z){const hd=(x,y,k)=>`<circle data-h="${k}" data-z="${esc(z.id)}" cx="${x}" cy="${y}" r="9" fill="#2563eb" stroke="#fff" stroke-width="3" style="cursor:grab"/>`;
+    hnd=hd(z.x1,z.y1,'p1')+hd(z.x2,z.y2,'p2')+(isCpt(z)?'':`<rect data-h="lb" data-z="${esc(z.id)}" x="${z.tx-8}" y="${z.ty-8}" width="16" height="16" rx="3" transform="rotate(45 ${z.tx} ${z.ty})" fill="#f59e0b" stroke="#fff" stroke-width="2.5" style="cursor:grab"/>`)}}
+  return `${defs}<rect x="40" y="30" width="1060" height="760" rx="8" fill="url(#pwl)"/><rect x="52" y="42" width="1036" height="736" rx="3" fill="url(#ptl)"/><rect x="52" y="42" width="1036" height="736" rx="3" fill="none" stroke="#0b1b33" stroke-opacity=".16" stroke-width="12"/>${dk}${g}${hnd}${ent}`}
+const PE={on:false,sel:null,d:null,drag:null,yes:null};
+const editZones=()=>layZones().map(z=>PE.d&&PE.d.id===z.id?Object.assign({},z,PE.d.p):z);
+function peBar(){
+  const z=PE.sel&&layZones().find(x=>x.id===PE.sel);
+  return `<div class="note info" style="margin:0 0 10px"><b>Mode déplacement.</b> Touchez un meuble puis faites-le glisser. Les points bleus déplacent les extrémités, le losange orange déplace l’étiquette.</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${z?`<b style="margin-right:6px">${esc(z.nom)}</b><button class="btn sm" data-act="peEditSel">Nom / tâches</button><button class="btn sm" data-act="peW" data-d="-4">Plus fin</button><button class="btn sm" data-act="peW" data-d="4">Plus épais</button><button class="btn sm" data-act="peReset">Remettre à sa place</button><button class="btn sm" data-act="peDel">Supprimer</button>`:'<span class="sub">Aucun meuble sélectionné.</span>'}
+   <span style="flex:1"></span><button class="btn sm" data-act="peAdd">${ico('plus')} Ajouter un meuble</button><button class="btn sm" data-act="peResetAll">Plan d’origine</button><button class="btn sm pri" data-act="peToggle">Terminer</button></div>`}
+function peDraw(){const s=document.querySelector('.plansvg');if(s)s.innerHTML=planInner(editZones(),true,PE.sel);const b=document.getElementById('pebar');if(b)b.innerHTML=peBar()}
+function pePt(e,s){const p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(s.getScreenCTM().inverse());return [q.x,q.y]}
+function peSave(id,p){if(!isAdmin)return Promise.resolve();const ov=Object.assign({},layOv());ov[id]=Object.assign({},ov[id],p);S.lay={v:3,ov};return db.doc('config/layout').set({v:3,ov}).catch(e=>{console.error(e);toast('Enregistrement impossible.','err')})}
+const peClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+document.addEventListener('pointerdown',e=>{if(!PE.on||!isAdmin)return;const s=e.target.closest&&e.target.closest('.plansvg');if(!s)return;
+  const h=e.target.closest('[data-h]'),zg=e.target.closest('[data-z]');
+  if(!zg){PE.sel=null;peDraw();return}
+  const z=editZones().find(x=>x.id===zg.dataset.z);if(!z)return;
+  PE.sel=z.id;PE.drag={id:z.id,mode:h?h.dataset.h:'body',p0:pePt(e,s),z0:Object.assign({},z),pid:e.pointerId,s};
+  try{s.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();peDraw()});
+document.addEventListener('pointermove',e=>{const d=PE.drag;if(!d||e.pointerId!==d.pid)return;
+  const q=pePt(e,d.s);const dx=Math.round((q[0]-d.p0[0])/2)*2,dy=Math.round((q[1]-d.p0[1])/2)*2;const z=d.z0;let p={};
+  const cx=v=>peClamp(v,44,1096),cy=v=>peClamp(v,34,786);
+  if(d.mode==='body'){p={x1:cx(z.x1+dx),x2:cx(z.x2+dx),y1:cy(z.y1+dy),y2:cy(z.y2+dy),tx:cx(z.tx+dx),ty:cy(z.ty+dy)};const ax=p.x1-z.x1,ay=p.y1-z.y1;p.x2=z.x2+ax;p.y2=z.y2+ay;p.tx=z.tx+ax;p.ty=z.ty+ay}
+  else if(d.mode==='lb')p={tx:cx(z.tx+dx),ty:cy(z.ty+dy)};
+  else{const a=d.mode==='p1'?'1':'2',b=a==='1'?'2':'1';let X=cx(z['x'+a]+dx),Y=cy(z['y'+a]+dy);if(Math.abs(X-z['x'+b])<=6)X=z['x'+b];if(Math.abs(Y-z['y'+b])<=6)Y=z['y'+b];p={['x'+a]:X,['y'+a]:Y}}
+  if(!(dx||dy)&&!d.moved)return;d.moved=true;PE.d={id:d.id,p};peDraw()});
+const peEnd=e=>{const d=PE.drag;if(!d||(e&&e.pointerId!==d.pid))return;PE.drag=null;const dd=PE.d;PE.d=null;if(dd&&d.moved){peSave(dd.id,dd.p).then(()=>log('cfg','a déplacé un meuble du plan (« '+(editZones().find(x=>x.id===dd.id)||{nom:dd.id}).nom+' »)'))}peDraw()};
+document.addEventListener('pointerup',peEnd);document.addEventListener('pointercancel',peEnd);
+function peAsk(msg,fn){PE.yes=fn;modalView(`<h2>Confirmer</h2><div class="sub">${esc(msg)}</div><div class="mfoot"><button class="btn" data-act="close">Annuler</button><button class="btn pri" data-act="peYes">Confirmer</button></div>`)}
+function vMenage(){
+  const zs=PE.on&&isAdmin?editZones():layZones();const ed=PE.on&&isAdmin;
+  return `<div class="toolbar"><div class="sub">${ed?'Réorganisez le plan à la souris ou au doigt.':'Touchez un meuble quand il est fait (touchez à nouveau pour décocher). Il reste coché tant que vous ne le décochez pas.'}</div>${isAdmin&&!ed?`<button class="btn" data-act="peToggle">Déplacer les meubles</button><button class="btn" data-act="layEdit">${ico('plus')} Modifier les noms</button>`:''}</div>
+   ${ed?`<div id="pebar">${peBar()}</div>`:`<div class="plegend" style="margin:0 2px 10px;justify-content:space-between"><b>${zs.filter(z=>zStat(z).cls==='ok').length} / ${zs.length} meubles faits</b><span style="flex:1;max-width:360px;height:8px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(zs.filter(z=>zStat(z).cls==='ok').length/zs.length*100)}%;background:var(--green);margin:0;border-radius:0"></i></span></div>`}<div class="planw"><svg class="plansvg${ed?' edit':''}" viewBox="30 20 1080 780" role="group" aria-label="Plan de la pharmacie">${planInner(zs,ed,PE.sel)}</svg></div>
    <div class="plegend"><span><i style="background:var(--red)"></i>À faire</span><span><i style="background:var(--green)"></i>Fait</span></div>`}
 function zoneModal(id){
   const z=layZones().find(x=>x.id===id);if(!z)return;
@@ -2460,8 +2507,8 @@ function zoneModal(id){
 const tasksText=z=>z.taches.map(t=>t.t+' ; '+({fixe:'fixe',jour:'jour',sem:'semaine',mois:'mois'}[t.f])).join('\n');
 function parseTasks(txt){return String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/\s*[;|]\s*/);const f=/fixe/i.test(p[1]||'')?'fixe':/sem/i.test(p[1]||'')?'sem':/mois|mens/i.test(p[1]||'')?'mois':/jour|quot/i.test(p[1]||'')?'jour':'fixe';return T_(p[0].slice(0,90),f)})}
 function zoneForm(z){
-  modalForm('Meuble : '+z.nom,[{n:'nom',l:'Nom affiché',req:1},{n:'taches',l:'Tâches (une par ligne : libellé ; fixe, jour, semaine ou mois)',t:'area',r:5}],{nom:z.nom,taches:tasksText(z)},v=>W(async()=>{
-    const ov=Object.assign({},(S.lay&&S.lay.v===3&&S.lay.ov)||{});ov[z.id]={nom:v.nom.trim(),taches:parseTasks(v.taches)};await db.doc('config/layout').set({v:3,ov});log('cfg','a modifié le plan de la pharmacie (« '+v.nom.trim()+' »)')},'Plan enregistré'),{intro:'« fixe » = reste coché jusqu’à ce qu’on le décoche. Avec plusieurs tâches, une fenêtre de cases s’ouvre au toucher.'})}
+  modalForm('Meuble : '+z.nom,[{n:'nom',l:'Nom affiché',req:1},{n:'taches',l:'Tâches (une par ligne : libellé ; fixe, jour, semaine ou mois)',t:'area',r:5},{n:'w',l:'Épaisseur du meuble',t:'number'}],{nom:z.nom,taches:tasksText(z),w:z.w},v=>W(async()=>{
+    const ov=Object.assign({},(S.lay&&S.lay.v===3&&S.lay.ov)||{});ov[z.id]=Object.assign({},ov[z.id],{nom:v.nom.trim(),taches:parseTasks(v.taches)});if(typeof v.w==='number'&&v.w>=6&&v.w<=80)ov[z.id].w=Math.round(v.w);S.lay={v:3,ov};await db.doc('config/layout').set({v:3,ov});log('cfg','a modifié le plan de la pharmacie (« '+v.nom.trim()+' »)')},'Plan enregistré'),{intro:'« fixe » = reste coché jusqu’à ce qu’on le décoche. Avec plusieurs tâches, une fenêtre de cases s’ouvre au toucher.'})}
 
 /* ---------- péremptions : stock derrière (médicaments) et devant (parapharmacie) ---------- */
 const PV={z:'tous',q:'',st:'',n:120,arch:false};
@@ -2597,8 +2644,14 @@ async function perimImport(){
 /* ---------- récapitulatif mensuel pour le comptable ---------- */
 const RTYPES={'Congés payés':'cp','Récupération':'rec','Sans solde':'ss','Absence autre':'aut','Arrêt maladie':'mal','Accident du travail':'at'};
 const RLBL={cp:'Congés payés',rec:'Récupération',ss:'Sans solde',aut:'Autre absence',mal:'Arrêt maladie',at:'Accident du travail'};
-function planX(p,ds){const dow=pd(ds).getDay();if(dow===0)return '';let x=(p.j&&p.j[dow])||'';
+function planBase(p,ds){const dow=pd(ds).getDay();if(dow===0)return '';let x=(p.j&&p.j[dow])||'';
   if(p.altRef&&p.alt&&p.alt[dow]){const w=Math.round((pd(weekStart(ds))-pd(weekStart(p.altRef)))/(7*DAY));if(w%2===0)x=p.alt[dow]}return x}
+const baseBySid=(id,ds)=>{const p=planRows().find(r=>planStaff(r)===id);return p?planBase(p,ds):''};
+function swapHit(p,ds){const sid=planStaff(p);if(!sid)return null;return S.swaps.find(s=>s.statut==='valide'&&((s.date===ds&&(s.from===sid||s.to===sid))||(s.back&&s.back===ds&&(s.from===sid||s.to===sid))))||null}
+function planX(p,ds){let x=planBase(p,ds);const sid=planStaff(p);if(!sid||!S.swaps.length)return x;
+  S.swaps.forEach(s=>{if(s.statut!=='valide')return;
+    if(s.date===ds){if(s.from===sid)x='';else if(s.to===sid)x=baseBySid(s.from,ds)}
+    if(s.back&&s.back===ds){if(s.to===sid)x='';else if(s.from===sid)x=baseBySid(s.to,ds)}});return x}
 const mName=m=>{const[y,mo]=m.split('-').map(Number);const t=new Date(y,mo-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1)};
 const fnum=n=>(Math.round(n*100)/100).toString().replace('.',',');
 function recapCalc(m){
@@ -2765,7 +2818,7 @@ function render(){
   if(ae&&ae.id==='pq'&&S.view==='perim'){const pl=$('#perimList');if(pl)pl.innerHTML=perimList();return}
   if(ae&&ae.id==='q'&&S.view==='documents'){const dl_=$('#docList');if(dl_)dl_.innerHTML=docList();return}
   const rem=reminders().filter(x=>!HIDDEN.includes(x.go));const m=monthKey();
-  const counts={passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,perim:perimHot(),conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0};
+  const counts={passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,perim:perimHot(),conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0,planning:S.swaps.filter(s=>(s.to===uid&&s.statut==='attente')||(canValid()&&s.statut==='accepte')).length};
   $('#nav').innerHTML=Object.keys(VIEWS).filter(k=>!HIDDEN.includes(k)).map(k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='perim'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`).join('');
   $('#ttl').textContent=VIEWS[S.view][0];
   {const nn=(counts.passation||0)+(counts.conges||0);document.title=(nn?'('+nn+') ':'')+'PharmaManager'}
@@ -2915,6 +2968,42 @@ const A={
     Promise.resolve(r).then(()=>log('menage',(ex?'a décoché':'a coché')+' « '+t.t+' » ('+z.nom+')')).catch(e=>{console.error(e);toast('Enregistrement impossible.','err')})},
   layEdit(){if(!isAdmin)return;const zs=layZones();modalView(`<h2>Modifier les noms</h2><div class="list">${zs.map((z,i)=>`<div class="item"><div class="mn"><div class="tt">${esc(z.nom)}</div><div class="sub">${z.taches.length} tâche${z.taches.length>1?'s':''}</div></div><button class="btn sm" data-act="layZone" data-i="${i}">Modifier</button></div>`).join('')}</div>
     <div class="mfoot"><button class="btn pri" data-act="close">Fermer</button></div>`)},
+  swapNew(){
+    const rows=planRows();const ids=rows.map(planStaff).filter(Boolean);
+    if(ids.length<2)return toast('Le planning ne contient pas assez de personnes liées à l’équipe.','err');
+    const v0={from:ids.includes(uid)?uid:ids[0],to:ids.find(i=>i!==uid)||ids[1]};
+    modalForm('Échange de créneaux',[...(canValid()?[{n:'from',l:'Personne qui cède son jour',t:'select',o:ids.map(k=>[k,nm(k)])}]:[]),{n:'to',l:'Collègue qui reprend ce jour',t:'select',o:ids.map(k=>[k,nm(k)])},{n:'date',l:'Jour cédé',t:'date',req:1},{n:'back',l:'Jour cédé en retour par le collègue (facultatif)',t:'date'},{n:'note',l:'Commentaire',t:'area',r:2}],v0,v=>W(async()=>{
+      const from=canValid()?v.from:uid;
+      await db.collection('swaps').add({from,to:v.to,date:v.date,back:v.back||'',note:v.note||'',statut:canValid()?'valide':'attente',auteur:uid,ts:Date.now()});
+      if(!canValid())pushOut({sfx:'u-'+v.to,title:'Demande d\u2019echange de creneau',gen:'Un collègue vous propose un échange.',msg:nm(from)+' vous cède le '+fdate(v.date),prio:4,tags:['repeat']});
+      log('planning','a proposé un échange de créneau avec '+nm(v.to)+' (le '+fdate(v.date)+')')},canValid()?'Échange enregistré':'Demande envoyée'),{intro:'Vous cédez un jour travaillé ; votre collègue le reprend. Il devra accepter, puis un responsable validera.',validate:v=>{
+        const f=canValid()?v.from:uid;if(f===v.to)return 'Choisissez deux personnes différentes.';
+        const rf=rows.find(r=>planStaff(r)===f),rt=rows.find(r=>planStaff(r)===v.to);
+        if(!rf||!rt)return 'Cette personne n’est pas dans le planning.';
+        if(!v.date)return 'Choisissez le jour cédé.';
+        if(v.date<todayStr()&&!canValid())return 'Le jour cédé doit être aujourd’hui ou plus tard.';
+        if(planDay(rf,v.date).t!=='work')return nm(f)+' ne travaille pas le '+fdate(v.date)+'.';
+        if(v.back){if(planDay(rt,v.back).t!=='work')return nm(v.to)+' ne travaille pas le '+fdate(v.back)+'.'}
+        return ''}})},
+  swapAnswer(d){const s=S.swaps.find(x=>x.id===d.id);if(!s||s.to!==uid||s.statut!=='attente')return;const ok=d.s==='ok';
+    W(async()=>{const st=!ok?'refuse':canValid()?'valide':'accepte';await db.doc('swaps/'+s.id).update({statut:st,answerTs:Date.now()});
+      if(!ok||st==='valide')pushOut({sfx:'u-'+s.from,title:'Echange de creneau',gen:'Votre échange a été '+(ok?'validé.':'refusé.'),msg:nm(s.to)+(ok?' a accepté':' a refusé')+' l’échange du '+fdate(s.date),prio:3,tags:[ok?'white_check_mark':'x']});
+      else pushOut({sfx:'conges',title:'Echange de creneau a valider',gen:'Un échange attend votre validation.',msg:nm(s.from)+' / '+nm(s.to)+' · '+fdate(s.date),prio:4,tags:['repeat']});
+      log('planning',(ok?'a accepté':'a refusé')+' un échange de créneau ('+fdate(s.date)+')')},ok?'Échange accepté':'Échange refusé')},
+  swapDecide(d){if(!canValid())return;const s=S.swaps.find(x=>x.id===d.id);if(!s)return;
+    W(async()=>{await db.doc('swaps/'+s.id).update({statut:d.s,decideBy:uid,decideTs:Date.now()});
+      [s.from,s.to].forEach(k=>pushOut({sfx:'u-'+k,title:'Echange de creneau',gen:'L’échange a été '+(d.s==='valide'?'validé.':'refusé.'),msg:'Échange du '+fdate(s.date)+' : '+(d.s==='valide'?'validé':'refusé'),prio:3,tags:[d.s==='valide'?'white_check_mark':'x']}));
+      log('planning',(d.s==='valide'?'a validé':'a refusé')+' un échange de créneau ('+fdate(s.date)+')')},d.s==='valide'?'Échange validé : planning mis à jour':'Échange refusé')},
+  swapDel(d){const s=S.swaps.find(x=>x.id===d.id);if(!s||!(canValid()||(s.auteur===uid&&s.statut==='attente')))return;
+    peAsk('Annuler cet échange de créneau ?'+(s.statut==='valide'?' Le planning reviendra à la normale.':''),()=>W(async()=>{await db.doc('swaps/'+s.id).delete();log('planning','a annulé un échange de créneau ('+fdate(s.date)+')')},'Échange annulé'))},
+  peToggle(){if(!isAdmin)return;PE.on=!PE.on;PE.sel=null;PE.d=null;render()},
+  peEditSel(){const z=layZones().find(x=>x.id===PE.sel);if(z)zoneForm(z)},
+  peW(d){const z=layZones().find(x=>x.id===PE.sel);if(!z)return;peSave(z.id,{w:peClamp(z.w+(+d.d),6,80)}).then(peDraw)},
+  peReset(){const z=layZones().find(x=>x.id===PE.sel);if(!z)return;if(z.custom)return toast('Ce meuble a été ajouté par vous : déplacez-le directement.');const ov=Object.assign({},layOv());if(ov[z.id]){const c=Object.assign({},ov[z.id]);GEOK.forEach(k=>delete c[k]);ov[z.id]=c}S.lay={v:3,ov};db.doc('config/layout').set({v:3,ov});peDraw()},
+  peDel(){const z=layZones().find(x=>x.id===PE.sel);if(!z)return;peAsk('Supprimer « '+z.nom+' » du plan ? (Le bouton « Plan d’origine » permet de le remettre.)',()=>{const ov=Object.assign({},layOv());if(z.custom)delete ov[z.id];else ov[z.id]=Object.assign({},ov[z.id],{del:true});S.lay={v:3,ov};PE.sel=null;db.doc('config/layout').set({v:3,ov}).then(()=>log('cfg','a supprimé un meuble du plan (« '+z.nom+' »)'));render()})},
+  peAdd(){if(!isAdmin)return;const id='c'+Date.now().toString(36);const p={custom:1,nom:'Nouveau meuble',x1:560,y1:420,x2:680,y2:420,w:20,tx:620,ty:396,an:'middle'};PE.sel=id;peSave(id,p).then(()=>{render()})},
+  peResetAll(){peAsk('Remettre tous les meubles à leur emplacement d’origine ? Les meubles ajoutés seront retirés et les meubles supprimés reviendront. Les noms et tâches sont conservés.',()=>{const ov={};Object.keys(layOv()).forEach(id=>{const c=layOv()[id];if(c.custom)return;const n={};if(c.nom)n.nom=c.nom;if(c.taches)n.taches=c.taches;if(Object.keys(n).length)ov[id]=n});S.lay={v:3,ov};PE.sel=null;db.doc('config/layout').set({v:3,ov}).then(()=>log('cfg','a remis le plan à son état d’origine'));render()})},
+  peYes(){const f=PE.yes;PE.yes=null;closeModal();if(f)f()},
   layZone(d){if(!isAdmin)return;zoneForm(layZones()[+d.i])},
   antf(d){S.f.ant=d.k;render()},
   impOpen(d){modalView(`<h2>${d.k==='top'?'Importer le top 100 des ventes':'Importer la liste ANSM'}</h2>
@@ -3078,6 +3167,7 @@ async function boot(){
   sub('cmd',db.collection('commandes').orderBy('ts','desc').limit(600),null,c=>{if(c.auteur!==uid&&c.urgent&&S.prefs.rupture)toast('Commande urgente : '+c.produit,'urg')});
   sub('tach',db.collection('taches').limit(1000));
   sub('tj',db.collection('taches_jour').orderBy('date','desc').limit(300));
+  sub('swaps',db.collection('swaps').orderBy('date','desc').limit(300),null,c=>{if(c.to===uid&&c.statut==='attente'&&c.auteur!==uid)toast(nm(c.from)+' vous propose un échange de créneau ('+fdate(c.date)+')','urg')});
   sub('conges',db.collection('conges').orderBy('debut','desc').limit(500),null,c=>{if(canValid()&&c.statut==='demande'&&c.auteur!==uid)toast('Demande de congés : '+nm(c.staff)+' du '+fdate(c.debut)+' au '+fdate(c.fin),'urg')});
   sub('temp',db.collection('temperatures').orderBy('ts','desc').limit(400),null,t=>{if(t.auteur!==uid&&t.anomalie&&S.prefs.temp)toast('Anomalie de température : '+t.appareil+' ('+tv(t)+')','urg')});
   sub('docs',db.collection('documents').limit(500));
