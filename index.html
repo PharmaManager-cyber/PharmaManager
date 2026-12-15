@@ -425,6 +425,11 @@ html[data-fs=p] body{zoom:.92}html[data-fs=g] body{zoom:1.14}
 .pils{display:flex;gap:6px;flex-wrap:wrap}.pst{all:unset;box-sizing:border-box;display:flex;gap:8px;align-items:center;padding:7px 12px;border-radius:12px;border:1px solid var(--line);cursor:pointer;font-size:13.5px;font-weight:600}
 .pst small{display:block;font-weight:400;color:var(--muted);font-size:11px}.pst.on{background:var(--green-bg);border-color:var(--green);color:var(--green)}.pst .chk{width:22px;height:22px;flex:none}.pst:hover{border-color:var(--brand)}
 @media (max-width:900px){.pilr{flex-direction:column;align-items:stretch}.pils{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.pst{flex-direction:column;text-align:center;gap:4px;padding:8px 4px}}
+.pmw{overflow-x:auto;margin-top:8px}.pmt{min-width:0!important;width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}.pmt th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:center;padding:4px 2px;border-bottom:2px solid var(--line)}
+.pmt th:first-child,.pmt td:first-child{text-align:left;width:38%}.pmt td{padding:7px 3px;border-bottom:1px solid var(--line);text-align:center;vertical-align:top;overflow-wrap:anywhere}.pmt td small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
+.pmt tbody tr:nth-child(even){background:var(--bg)}
+@media (max-width:600px){.pmt th{font-size:9px;letter-spacing:0;padding:4px 0}.pmt th:first-child,.pmt td:first-child{width:30%}.pmt td{font-size:13px;padding:6px 1px}.pmt.edit input{padding:7px 2px;font-size:13px}.pmt.edit th:last-child,.pmt.edit td:last-child{width:28px}.pmt.edit .btn{padding:4px 6px}}
+.pmt.edit td{padding:4px 2px;border:0}.pmt.edit input{width:100%;box-sizing:border-box;padding:7px 6px;font-size:14px;text-align:center}.pmt.edit .mi-n{text-align:left;margin-bottom:3px}.pmt.edit .mi-r{text-align:left;font-size:12px;padding:4px 6px}.pmt.edit th:last-child,.pmt.edit td:last-child{width:34px}
 </style>
 
 <div class="shell">
@@ -2446,7 +2451,7 @@ function vPiluliers(){
   const cnt=k=>R.filter(r=>pr[r.id]&&pr[r.id][k]).length;
   const lastCh=id=>{const l=pilLogOf(id)[0];return l?l.date:''};
   const rows=R.map(r=>{const st=pr[r.id]||{};const lc=lastCh(r.id);
-    return `<div class="pilr"><button class="pilname" data-act="pilRes" data-id="${r.id}"><span class="av">${esc(ini(r.nom))}</span><span class="cvt"><b>${esc(r.nom)}</b><small>${lc?'Dernier changement le '+fdate(lc):'Aucun changement noté'}${r.ttt?' · traitement renseigné':''}</small></span></button>
+    return `<div class="pilr"><button class="pilname" data-act="pilRes" data-id="${r.id}"><span class="av">${esc(ini(r.nom))}</span><span class="cvt"><b>${esc(r.nom)}</b><small>${lc?'Dernier changement le '+fdate(lc):'Aucun changement noté'}${(r.meds&&r.meds.length)?' · '+r.meds.length+' médicament'+(r.meds.length>1?'s':''):(r.ttt?' · traitement renseigné':'')}</small></span></button>
      <div class="pils">${PIL_ST.map(([k,l])=>{const x=st[k];return `<button class="pst ${x?'on':''}" data-act="pilTog" data-r="${r.id}" data-k="${k}" aria-pressed="${!!x}"><span class="chk ${x?'on':''}">${x?ico('check'):''}</span><span>${l}${x?`<small>${esc(ini(nm(x.by)))} · ${hm2(x.ts)}</small>`:''}</span></button>`}).join('')}</div></div>`}).join('');
   const recent=S.pillog.filter(l=>{const r=S.pilres.find(x=>x.id===l.res);return r&&r.foyer===F.id}).slice(0,15);
   return `<div class="toolbar"><div class="chips">${pilFoyers().map(f=>`<button class="chip" aria-pressed="${f.id===F.id}" data-act="pilFoyer" data-k="${f.id}">${esc(f.nom)} <span class="sub">(${pilRes(f.id).length})</span></button>`).join('')}</div>
@@ -2456,12 +2461,30 @@ function vPiluliers(){
     <div class="sub" style="margin-top:8px">Chaque étape est signée avec les initiales et l’heure. Touchez le nom d’un résident pour voir son traitement et son historique.</div></section>
    <section class="card"><h2><span class="ht"><span class="hi">${ico('book')}</span>Derniers changements · ${esc(F.nom)}</span></h2>${recent.length?`<div class="list">${recent.map(l=>pilLogRow(l,true)).join('')}</div>`:'<div class="empty">Aucun changement noté.</div>'}</section>
    <p class="sub">Ces fiches contiennent des informations de santé : utilisez de préférence le prénom ou les initiales du résident.</p>`}
+
+const PIL_COLS=[['m','Matin'],['mi','Midi'],['s','Soir'],['c','Coucher']];
+function pilMedsTable(r){
+  const M=r.meds||[];
+  if(!M.length)return r.ttt?`<div class="sub" style="margin:8px 0 4px">Ancien texte (touchez « Modifier le tableau » pour le convertir en tableau) :</div><div style="white-space:pre-wrap">${esc(r.ttt)}</div>`:'<div class="sub" style="margin-top:8px">Aucun médicament renseigné. Touchez « Modifier le tableau ».</div>';
+  return `<div class="pmw"><table class="pmt"><thead><tr><th>Médicament</th>${PIL_COLS.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${M.map(m=>`<tr><td><b>${esc(m.nom)}</b>${m.note?`<small>${esc(m.note)}</small>`:''}</td>${PIL_COLS.map(c=>`<td>${esc(m[c[0]]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+const pilPoso=m=>PIL_COLS.map(c=>m[c[0]]||'0').join(' - ');
+function pilMedRow(m){m=m||{};return `<tr class="mrow"><td><input class="mi-n" value="${esc(m.nom||'')}" placeholder="Médicament et dosage" aria-label="Médicament"><input class="mi-r" value="${esc(m.note||'')}" placeholder="Remarque (facultatif)" aria-label="Remarque"></td>${PIL_COLS.map(c=>`<td><input class="mi-q" data-c="${c[0]}" value="${esc(m[c[0]]||'')}" inputmode="decimal" aria-label="${c[1]}"></td>`).join('')}<td><button class="btn sm" data-act="pilMedRm" aria-label="Supprimer la ligne">✕</button></td></tr>`}
+function pilMedsEdit(id){
+  const r=S.pilres.find(x=>x.id===id);if(!r)return;let M=r.meds||[];
+  if(!M.length&&r.ttt)M=String(r.ttt).split('\n').map(x=>x.trim()).filter(Boolean).map(x=>({nom:x}));
+  if(!M.length)M=[{}];
+  modalView(`<h2>Traitement · ${esc(r.nom)}</h2><div class="note info">Indiquez le nombre de comprimés ou la dose à chaque prise (ex. 1, 1/2, 2). Laissez vide si pas de prise. Les ajouts, arrêts et changements de dose sont <b>ajoutés automatiquement à l’historique</b>.</div>
+   <div class="pmw"><table class="pmt edit"><thead><tr><th>Médicament</th>${PIL_COLS.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody id="pmb" data-id="${id}">${M.map(pilMedRow).join('')}</tbody></table></div>
+   <div style="margin-top:8px"><button class="btn sm" data-act="pilMedAdd">${ico('plus')} Ajouter une ligne</button></div>
+   <div class="mfoot"><button class="btn" data-act="close">Annuler</button><button class="btn pri" data-act="pilMedsSave" data-id="${id}">Enregistrer</button></div>`)}
+const pnorm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 function pilResView(id){
   const r=S.pilres.find(x=>x.id===id);if(!r)return;const L=pilLogOf(id);const F=pilFoyers().find(f=>f.id===r.foyer);
   modalView(`<h2>${esc(r.nom)} <span class="sub">· ${esc(F?F.nom:'')}</span></h2>
-   <div class="card" style="box-shadow:none"><b>Traitement actuel</b>${r.ttt?`<div style="white-space:pre-wrap;margin-top:6px">${esc(r.ttt)}</div><div class="sub">Mis à jour le ${fdate(ymd(new Date(r.tttTs||Date.now())))} par ${esc(nm(r.tttBy))}</div>`:'<div class="sub" style="margin-top:6px">Non renseigné.</div>'}
-    ${r.note?`<div class="sub" style="margin-top:6px">Note : ${esc(r.note)}</div>`:''}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" data-act="pilTtt" data-id="${id}">Modifier le traitement</button><button class="btn sm pri" data-act="pilChange" data-id="${id}">Noter un changement</button></div></div>
+   <div class="card" style="box-shadow:none"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>Traitement et posologie</b><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-act="pilMeds" data-id="${id}">${ico('sliders')} Modifier le tableau</button><button class="btn sm" data-act="pilChange" data-id="${id}">Noter un changement</button></span></div>
+    ${pilMedsTable(r)}
+    ${r.tttTs?`<div class="sub" style="margin-top:6px">Mis à jour le ${fdate(ymd(new Date(r.tttTs)))} par ${esc(nm(r.tttBy))}</div>`:''}
+    ${r.note?`<div class="sub" style="margin-top:4px">Note : ${esc(r.note)}</div>`:''}</div>
    <h3 style="margin:14px 0 4px">Historique des changements (${L.length})</h3>${L.length?`<div class="list" style="max-height:34vh;overflow:auto">${L.map(l=>pilLogRow(l,false)).join('')}</div>`:'<div class="empty">Aucun changement noté.</div>'}
    <div class="mfoot"><button class="btn" data-act="pilEditRes" data-id="${id}">Modifier la fiche</button><button class="btn pri" data-act="close">Fermer</button></div>`)}
 
@@ -3431,6 +3454,20 @@ function cmdForm(title,init,save){const cur=init&&init.grossiste;const f=CMDF.ma
 const A={
   close:closeModal,
   cmdk(){cmdkOpen()},
+  pilMeds(d){pilMedsEdit(d.id)},
+  pilTtt(d){pilMedsEdit(d.id)},
+  pilMedAdd(){const b=document.getElementById('pmb');if(!b)return;b.insertAdjacentHTML('beforeend',pilMedRow({}));const i=b.lastElementChild.querySelector('.mi-n');if(i)i.focus()},
+  pilMedRm(d,el){const tr=el&&el.closest?el.closest('tr'):null;if(tr)tr.remove()},
+  pilMedsSave(d){const b=document.getElementById('pmb');if(!b)return;const r=S.pilres.find(x=>x.id===d.id);if(!r)return;
+    const M=[...b.querySelectorAll('.mrow')].map(tr=>{const o={nom:tr.querySelector('.mi-n').value.trim(),note:tr.querySelector('.mi-r').value.trim()};tr.querySelectorAll('.mi-q').forEach(i=>{o[i.dataset.c]=i.value.trim()});return o}).filter(m=>m.nom);
+    const old=r.meds&&r.meds.length?r.meds:(r.ttt?String(r.ttt).split('\n').map(x=>x.trim()).filter(Boolean).map(x=>({nom:x})):[]);
+    const om=new Map(old.map(m=>[pnorm(m.nom),m])),nmw=new Map(M.map(m=>[pnorm(m.nom),m]));const logs=[];
+    M.forEach(m=>{const o=om.get(pnorm(m.nom));if(!o)logs.push(['ajout','Ajout '+m.nom+' ('+pilPoso(m)+')']);else if(pilPoso(o)!==pilPoso(m)&&(o.m!==undefined||o.mi!==undefined||o.s!==undefined||o.c!==undefined))logs.push(['dose',m.nom+' : '+pilPoso(o)+' → '+pilPoso(m)])});
+    old.forEach(o=>{if(!nmw.has(pnorm(o.nom)))logs.push(['arret','Arrêt '+o.nom])});
+    W(async()=>{await db.doc('pil_res/'+d.id).update({meds:M,tttTs:Date.now(),tttBy:uid});
+      for(const [type,texte] of logs)await db.collection('pil_log').add({res:d.id,date:todayStr(),type,texte,auteur:uid,ts:Date.now()+Math.random()});
+      log('pil','a mis à jour le traitement d’un résident');closeModal();setTimeout(()=>pilResView(d.id),250)},logs.length?'Traitement enregistré · '+logs.length+' changement'+(logs.length>1?'s':'')+' ajouté'+(logs.length>1?'s':'')+' à l’historique':'Traitement enregistré')},
+
   pilFoyer(d){S.f.pf=d.k;render()},
   pilWk(d){const n=+d.n;S.f.pw=n?ymd(new Date(pd(pilWeek()).getFullYear(),pd(pilWeek()).getMonth(),pd(pilWeek()).getDate()+7*n)):weekStart(todayStr());render()},
   pilTog(d){const F=pilFoyer(),w=pilWeek(),id=F.id+'_'+w;const items=JSON.parse(JSON.stringify(pilPrep(F.id,w)));const e=items[d.r]=items[d.r]||{};if(e[d.k])delete e[d.k];else e[d.k]={by:uid,ts:Date.now()};
@@ -3438,7 +3475,6 @@ const A={
   pilRes(d){pilResView(d.id)},
   pilNewRes(){const F=pilFoyer();modalForm('Ajouter un résident',[{n:'nom',l:'Prénom ou initiales',req:1},{n:'foyer',l:'Foyer',t:'select',o:pilFoyers().map(f=>[f.id,f.nom])},{n:'note',l:'Note (facultatif)'},{n:'ttt',l:'Traitement actuel (facultatif)',t:'area',r:4}],{foyer:F.id},v=>W(async()=>{const o={nom:v.nom.trim(),foyer:v.foyer,note:v.note||'',actif:true,ts:Date.now(),auteur:uid};if(v.ttt){o.ttt=v.ttt;o.tttTs=Date.now();o.tttBy=uid}await db.collection('pil_res').add(o);S.f.pf=v.foyer;log('pil','a ajouté un résident au foyer '+v.foyer)},'Résident ajouté'))},
   pilEditRes(d){const r=S.pilres.find(x=>x.id===d.id);if(!r)return;modalForm('Modifier la fiche',[{n:'nom',l:'Prénom ou initiales',req:1},{n:'foyer',l:'Foyer',t:'select',o:pilFoyers().map(f=>[f.id,f.nom])},{n:'note',l:'Note'},{n:'actif',l:'Résident présent (décochez pour archiver)',t:'check'}],{nom:r.nom,foyer:r.foyer,note:r.note||'',actif:r.actif!==false},v=>W(()=>db.doc('pil_res/'+d.id).update({nom:v.nom.trim(),foyer:v.foyer,note:v.note||'',actif:v.actif}),'Fiche enregistrée'))},
-  pilTtt(d){const r=S.pilres.find(x=>x.id===d.id);if(!r)return;modalForm('Traitement actuel · '+r.nom,[{n:'ttt',l:'Traitement (un médicament par ligne)',t:'area',r:8}],{ttt:r.ttt||''},v=>W(async()=>{await db.doc('pil_res/'+d.id).update({ttt:v.ttt,tttTs:Date.now(),tttBy:uid});log('pil','a mis à jour un traitement de pilulier')},'Traitement enregistré'))},
   pilChange(d){const F=pilFoyer();const R=S.pilres.filter(r=>r.actif!==false).sort((a,b)=>a.foyer.localeCompare(b.foyer)||String(a.nom).localeCompare(String(b.nom),'fr'));if(!R.length){toast('Ajoutez d’abord un résident.','err');return}
     const fn=id=>{const f=pilFoyers().find(x=>x.id===(S.pilres.find(r=>r.id===id)||{}).foyer);return f?f.nom:''};
     modalForm('Noter un changement de traitement',[{n:'res',l:'Résident',t:'select',o:R.map(r=>[r.id,r.nom+' ('+fn(r.id)+')'])},{row:[{n:'date',l:'Date',t:'date',req:1},{n:'type',l:'Type',t:'select',o:Object.entries(PIL_TYPES).map(([k,v])=>[k,v[0]])}]},{n:'texte',l:'Détail (ex. : arrêt Lasilix 40 mg, ajout Kardégic 75 mg le soir)',t:'area',r:4,req:1},{n:'maj',l:'Je mets aussi à jour le traitement actuel après',t:'check'}],{res:d&&d.id?d.id:(R.find(r=>r.foyer===F.id)||R[0]).id,date:todayStr(),type:'dose'},
