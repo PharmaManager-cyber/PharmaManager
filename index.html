@@ -3000,7 +3000,8 @@ function pushOut(o){
   const n=ntfyCfg();if(!n)return Promise.resolve(null);
   const l1=t=>String(t==null?'':t).replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\u0020-\u007e]/g,'');
   const msg=n.detail?(o.msg||o.gen):(o.gen||'Ouvrez PharmaManager pour le détail.');
-  try{return fetch(ntfySrv()+'/'+n.topic+'-'+o.sfx,{method:'POST',headers:{'Title':l1(o.title),'Priority':String(o.prio||3),'Tags':(o.tags||['pill']).join(',')},body:msg}).then(r=>{if(!r.ok)console.warn('ntfy',r.status);return r}).catch(e=>{console.warn('ntfy',e);return null})}catch(e){return Promise.resolve(null)}
+  const qs='?title='+encodeURIComponent(l1(o.title))+'&priority='+encodeURIComponent(String(o.prio||3))+'&tags='+encodeURIComponent((o.tags||['pill']).join(','));
+  try{return fetch(ntfySrv()+'/'+n.topic+'-'+o.sfx+qs,{method:'POST',mode:'no-cors',body:msg}).catch(e=>{console.warn('ntfy',e);return null})}catch(e){return Promise.resolve(null)}
 }
 function pushPass(d){const who=nm(uid);
   if(d.dest)pushOut({sfx:'u-'+d.dest,title:'Message privé de '+who,gen:d.urgent?'Message urgent.':'Nouveau message.',msg:d.titre,prio:d.urgent?5:4,tags:['envelope']});
@@ -3614,7 +3615,7 @@ const A={
       if(c==='all')pushOut({sfx:'equipe',title:(u?'⚠ URGENT · ':'')+'Message d’équipe de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:u?5:3,tags:[u?'rotating_light':'speech_balloon']});
       else pushOut({sfx:'u-'+c,title:(u?'⚠ URGENT · ':'')+'Message de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:u?5:4,tags:[u?'rotating_light':'speech_balloon']})},'')},
   ntfyTest(d){if(!ntfyCfg())return;toast('Envoi du test…');
-    fetch(ntfySrv()+'/'+d.k,{method:'POST',headers:{'Title':'Test PharmaManager','Priority':'4','Tags':'white_check_mark'},body:'Test de notification : si vous lisez ceci, ce canal fonctionne.'}).then(r=>{if(r.ok)toast('Test envoyé au canal. Il doit arriver en quelques secondes sur les téléphones abonnés.');else toast('Le service ntfy a refusé le test (code '+r.status+').','err')}).catch(()=>toast('Impossible de joindre le service ntfy (connexion ou blocage).','err'))},
+    fetch(ntfySrv()+'/'+d.k+'?title=Test%20PharmaManager&priority=4&tags=white_check_mark',{method:'POST',mode:'no-cors',body:'Test de notification : si vous lisez ceci, ce canal fonctionne.'}).then(()=>toast('Test envoyé au canal. Il doit arriver en quelques secondes sur les téléphones abonnés.')).catch(()=>toast('Impossible de joindre le service ntfy (connexion ou blocage).','err'))},
   chatQuick(d){A.chatSend(d.t)},
   chatUrg(){S.f.cu=S.f.cu?0:1;const b=document.querySelector('.urgb');if(b){b.classList.toggle('on',!!S.f.cu);b.setAttribute('aria-pressed',!!S.f.cu)}},
   chatMute(){muteTog(S.f.mc||'all');render()},
