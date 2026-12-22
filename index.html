@@ -3611,9 +3611,9 @@ const A={
   cvOpen(d){S.f.mc=d.k;S.f.mco=1;render();const i=document.getElementById('cmsg');if(i&&!matchMedia('(max-width:900px)').matches)i.focus()},
   cvBack(){S.f.mco=0;render()},
   chatSend(txt){const i=document.getElementById('cmsg');const t=(typeof txt==='string'?txt:(i?i.value:'')).trim();if(!t)return;const c=S.f.mc||'all';const u=!!S.f.cu&&typeof txt!=='string';if(typeof txt!=='string'&&i)i.value='';S.f.cu=0;
-    W(async()=>{const m={de:uid,a:c,texte:t,ts:Date.now()};if(u)m.urg=true;await db.collection('chat').add(m);
+    W(async()=>{const m={de:uid,a:c,texte:t,ts:Date.now()};if(u)m.urg=true;const sent=db.collection('chat').add(m);
       if(c==='all')pushOut({sfx:'equipe',title:(u?'⚠ URGENT · ':'')+'Message d’équipe de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:u?5:3,tags:[u?'rotating_light':'speech_balloon']});
-      else pushOut({sfx:'u-'+c,title:(u?'⚠ URGENT · ':'')+'Message de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:u?5:4,tags:[u?'rotating_light':'speech_balloon']})},'')},
+      else pushOut({sfx:'u-'+c,title:(u?'⚠ URGENT · ':'')+'Message de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:u?5:4,tags:[u?'rotating_light':'speech_balloon']});await sent},'')},
   ntfyTest(d){if(!ntfyCfg())return;toast('Envoi du test…');
     fetch(ntfySrv()+'/'+d.k+'?title=Test%20PharmaManager&priority=4&tags=white_check_mark',{method:'POST',mode:'no-cors',body:'Test de notification : si vous lisez ceci, ce canal fonctionne.'}).then(()=>toast('Test envoyé au canal. Il doit arriver en quelques secondes sur les téléphones abonnés.')).catch(()=>toast('Impossible de joindre le service ntfy (connexion ou blocage).','err'))},
   chatQuick(d){A.chatSend(d.t)},
