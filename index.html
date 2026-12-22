@@ -2774,7 +2774,7 @@ function vParametres0(){
 function accountCard(){
   return `<section class="card"><h2>Ma session</h2><div class="item"><span class="av">${esc(ini(nm(uid)))}</span><div class="mn"><div class="tt">${esc(nm(uid))}</div><div class="sub">${ROLES[myRole()]}</div></div>${uid!=='__admin'?`<button class="btn sm" data-act="changePin">Changer mon code</button>`:''}<button class="btn sm" data-act="lock">${ico('lock')} Verrouiller</button></div>
    ${notifOK()?`<div class="item"><div class="mn"><div class="tt">Notifications sur cet appareil</div><div class="sub">${Notification.permission==='granted'?'Activées : une alerte s’affiche à chaque nouveau message, demande de congés ou commande urgente, tant que PharmaManager est ouvert dans un onglet.':Notification.permission==='denied'?'Bloquées par le navigateur : autorisez-les dans les réglages du site (icône à gauche de l’adresse).':'Désactivées sur cet appareil.'}</div></div>${Notification.permission==='default'?`<button class="btn sm pri" data-act="notifOn">Activer</button>`:Notification.permission==='granted'?`<button class="btn sm" data-act="notifTest">Tester</button>`:''}</div>`:`<div class="item"><div class="mn"><div class="tt">Notifications sur cet appareil</div><div class="sub">Non disponibles sur ce navigateur (c’est le cas de Safari sur iPhone, ou d’une page ouverte dans une application). Ouvrez PharmaManager dans Chrome, Edge ou Firefox sur un ordinateur, ou sur un téléphone Android, puis revenez ici et touchez « Activer ».</div></div></div>`}</section>`
-  +(isAdmin?`<section class="card"><h2>Officine</h2><div class="item"><div class="mn"><div class="tt">${esc(S.cfgO.nom||'Nom non renseigné')}${S.cfgO.ville?' · '+esc(S.cfgO.ville):''}</div><div class="sub">Verrouillage automatique après ${S.cfgO.verrou==null?5:S.cfgO.verrou} min d’inactivité (0 = désactivé)</div></div><button class="btn sm" data-act="editOff">Modifier</button></div></section>`:'')+ntfyCard();
+  +(isAdmin?`<section class="card"><h2>Officine</h2><div class="item"><div class="mn"><div class="tt">${esc(S.cfgO.nom||'Nom non renseigné')}${S.cfgO.ville?' · '+esc(S.cfgO.ville):''}</div><div class="sub">Verrouillage automatique après ${S.cfgO.verrou==null?5:S.cfgO.verrou} min d’inactivité (0 = désactivé)</div></div><button class="btn sm" data-act="editOff">Modifier</button></div></section>`:'')+wpCard()+ntfyCard();
 }
 /* ---------- congés & absences ---------- */
 function absentsOn(ds){return S.conges.filter(c=>c.statut==='valide'&&c.debut<=ds&&ds<=c.fin)}
@@ -2997,6 +2997,7 @@ function planSave(i,v){const rows=JSON.parse(JSON.stringify(planRows()));const j
 const ntfyCfg=()=>{const n=S.cfgO.ntfy;return n&&n.topic?n:null};
 const ntfySrv=()=>((ntfyCfg()&&ntfyCfg().server)||'https://ntfy.sh').replace(/\/+$/,'');
 function pushOut(o){
+  wpQueue(o);
   const n=ntfyCfg();if(!n)return Promise.resolve(null);
   const l1=t=>String(t==null?'':t).replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\u0020-\u007e]/g,'');
   const msg=n.detail?(o.msg||o.gen):(o.gen||'Ouvrez PharmaManager pour le détail.');
@@ -3010,6 +3011,21 @@ function pushConge(staff,v,statut){if(statut!=='demande')return;pushOut({sfx:'co
 function pushDecision(c,st){pushOut({sfx:'u-'+c.staff,title:'Votre demande de congés',gen:'Votre demande a été '+(st==='valide'?'validée.':'refusée.'),msg:'Du '+fdate(c.debut)+' au '+fdate(c.fin)+' : '+(st==='valide'?'validée':'refusée'),prio:3,tags:[st==='valide'?'white_check_mark':'x']})}
 const ntopics=()=>{const n=ntfyCfg();if(!n)return[];const t=[{k:n.topic+'-equipe',l:'Équipe',d:'Infos importantes, commandes urgentes, anomalies de température'},{k:n.topic+'-u-'+uid,l:'Personnel',d:'Messages privés pour vous'+(canValid()?'':', décisions sur vos congés')}];if(canValid())t.push({k:n.topic+'-conges',l:'Congés et échanges à valider',d:'Demandes de congés et d’échanges de créneaux'});return t};
 const qrSvg=t=>{try{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:1,scalable:true})}catch(e){return ''}};
+/* ---------- notifications Web Push (iPhone / Android / ordinateur, gratuit) ---------- */
+const wpSupp=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+const wpStandalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const wpU8=b=>{const p='='.repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+let WP={on:null};
+async function wpRefresh(){try{if(!wpSupp()){WP.on=false;return}const r=await navigator.serviceWorker.getRegistration();const s=r?await r.pushManager.getSubscription():null;const v=!!s&&Notification.permission==='granted';if(WP.on!==v){WP.on=v;if(S.view==='parametres')render()}}catch(e){WP.on=false}}
+function wpQueue(o){try{if(!db||!uid||!S.cfgO.wpPub)return;const n=ntfyCfg();db.collection('push_out').add({sfx:o.sfx,title:String(o.title||'PharmaManager'),body:String((n&&n.detail)?(o.msg||o.gen||''):(o.gen||'Ouvrez PharmaManager pour le détail.')),prio:o.prio||3,from:uid,ts:Date.now()}).catch(()=>{})}catch(e){}}
+function wpCard(){
+  const pub=S.cfgO.wpPub;if(WP.on===null)wpRefresh();
+  let body;
+  if(!wpSupp())body=`<div class="note info">Sur iPhone : touchez <b>Partager</b> puis <b>Sur l’écran d’accueil</b> dans Safari, ouvrez PharmaManager <b>depuis cette icône</b> (iOS 16.4 ou plus récent), puis revenez ici.</div>`;
+  else if(!pub)body=`<div class="sub">Le relais d’envoi n’est pas encore actif (script sur le NAS). Les notifications Web Push seront disponibles dès qu’il tourne.</div>`;
+  else if(!wpStandalone()&&/iPhone|iPad/.test(navigator.userAgent))body=`<div class="note info">Sur iPhone, ouvrez PharmaManager <b>depuis l’icône de l’écran d’accueil</b> (Partager, puis Sur l’écran d’accueil), puis revenez ici pour activer.</div>`;
+  else body=`<div class="sub" style="margin-bottom:8px">${WP.on?'Actives sur cet appareil : vous recevez les messages même application fermée.':'Recevez les messages et alertes même application fermée, sans autre application à installer.'}</div><div style="display:flex;gap:6px;flex-wrap:wrap">${WP.on?`<button class="btn sm" data-act="wpTest">Envoyer un test</button><button class="btn sm" data-act="wpOff">Désactiver</button>`:`<button class="btn" data-act="wpOn">Activer sur cet appareil</button>`}</div>`;
+  return `<section class="card"><h2>Notifications Web Push</h2>${body}</section>`}
 function ntfyCard(){
   const n=ntfyCfg();
   return `<section class="card"><h2>Notifications sur téléphone</h2>${n?`<div class="sub" style="margin-bottom:8px">Reçues même quand PharmaManager est fermé. Installez l’application gratuite <b>ntfy</b> (iPhone, Android), puis abonnez-vous à ces canaux${n.server&&!/ntfy\.sh/.test(n.server)?'':' (serveur ntfy.sh)'} :</div>
@@ -3614,6 +3630,12 @@ const A={
     W(async()=>{const m={de:uid,a:c,texte:t,ts:Date.now()};if(u)m.urg=true;const sent=db.collection('chat').add(m);
       if(c==='all')pushOut({sfx:'equipe',title:(u?'⚠ URGENT · ':'')+'Message d’équipe de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:u?5:3,tags:[u?'rotating_light':'speech_balloon']});
       else pushOut({sfx:'u-'+c,title:(u?'⚠ URGENT · ':'')+'Message de '+nm(uid),gen:'Ouvrez PharmaManager pour le lire.',msg:t.slice(0,140),prio:u?5:4,tags:[u?'rotating_light':'speech_balloon']});await sent},'')},
+  async wpOn(){try{if(!wpSupp()||!S.cfgO.wpPub)return;const p=await Notification.requestPermission();if(p!=='granted'){toast('Autorisation refusée : réactivez-la dans Réglages, Notifications.','err');return}
+    const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:wpU8(S.cfgO.wpPub)});
+    const j=JSON.parse(JSON.stringify(s));const id=uid+'_'+btoa(j.endpoint).replace(/[^A-Za-z0-9]/g,'').slice(-40);
+    await db.doc('push_subs/'+id).set({staff:uid,sub:j,valid:!!canValid(),ts:Date.now()});WP.on=true;toast('Notifications activées sur cet appareil.');render()}catch(e){console.error(e);toast('Activation impossible : '+(e&&e.message||e),'err')}},
+  async wpOff(){try{const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();if(s){const j=JSON.parse(JSON.stringify(s));const id=uid+'_'+btoa(j.endpoint).replace(/[^A-Za-z0-9]/g,'').slice(-40);await s.unsubscribe();db.doc('push_subs/'+id).delete().catch(()=>{})}WP.on=false;toast('Notifications désactivées sur cet appareil.');render()}catch(e){toast('Échec de la désactivation.','err')}},
+  wpTest(){wpQueue({sfx:'u-'+uid,title:'Test PharmaManager',gen:'Si vous lisez ceci, les notifications fonctionnent.',prio:4});toast('Test envoyé : il doit arriver dans quelques secondes.')},
   ntfyTest(d){if(!ntfyCfg())return;toast('Envoi du test…');
     fetch(ntfySrv()+'/'+d.k+'?title=Test%20PharmaManager&priority=4&tags=white_check_mark',{method:'POST',mode:'no-cors',body:'Test de notification : si vous lisez ceci, ce canal fonctionne.'}).then(()=>toast('Test envoyé au canal. Il doit arriver en quelques secondes sur les téléphones abonnés.')).catch(()=>toast('Impossible de joindre le service ntfy (connexion ou blocage).','err'))},
   chatQuick(d){A.chatSend(d.t)},
