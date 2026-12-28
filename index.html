@@ -2817,7 +2817,7 @@ function cgDay(ds){
   const ab=S.conges.filter(c=>c.statut!=='refuse'&&c.debut<=ds&&ds<=c.fin);const fe=ferie(ds);
   modalView(`<h2 style="text-transform:capitalize">${esc(pd(ds).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</h2>${fe?`<div class="note info">Jour férié : ${esc(fe)}</div>`:''}
    ${ab.length?ab.map(c=>`<div class="item"><div class="mn"><div class="tt">${esc(nm(c.staff))}</div><div class="sub">${esc(c.type)} · ${fdate(c.debut)} → ${fdate(c.fin)}</div></div>${pill(c.statut==='valide'?'green':'amber',c.statut==='valide'?'Validée':'En attente')}</div>`).join(''):'<div class="empty">Personne n’est absent ce jour.</div>'}
-   <div class="mfoot"><button class="btn pri" data-act="close">Fermer</button></div>`)}
+   <div class="mfoot"><button class="btn" data-act="close">Fermer</button><button class="btn pri" data-act="newConge" data-d="${ds}">${canValid()?'Saisir une absence':'Poser une demande'}</button></div>`)}
 function vConges(){
   const m=S.f.cm||monthKey();const[y,mo]=m.split('-').map(Number);const nd=new Date(y,mo,0).getDate();const td=todayStr();
   const ids=staffIds();const L='DLMMJVS';
@@ -3687,7 +3687,7 @@ const A={
   openDoc(d){openDoc(d.id)},
   delDoc(d){const x=S.docs.find(y=>y.id===d.id);closeModal();W(async()=>{await db.doc('documents/'+d.id).delete();log('doc','a supprimé le document « '+x.titre+' »')},'Document supprimé')},
   cmMove(d){const n=+d.d;if(!n){S.f.cm=monthKey()}else{const cur=S.f.cm||monthKey();const[y,m]=cur.split('-').map(Number);S.f.cm=monthKey(new Date(y,m-1+n,1))}render()},
-  newConge(){modalForm('Demande de congés ou d’absence',[...(canValid()?[{n:'staff',l:'Collaborateur',t:'select',o:staffIds().map(k=>[k,nm(k)])}]:[]),{row:[{n:'debut',l:'Du',t:'date',req:1},{n:'fin',l:'Au (inclus)',t:'date',req:1}]},{n:'type',l:'Type',t:'select',o:CTYPES.map(c=>[c,c])},{n:'note',l:'Commentaire',t:'area',r:2}],{staff:uid},v=>W(async()=>{
+  newConge(d){const dd=(d&&d.d)||'';modalForm('Demande de congés ou d’absence',[...(canValid()?[{n:'staff',l:'Collaborateur',t:'select',o:staffIds().map(k=>[k,nm(k)])}]:[]),{row:[{n:'debut',l:'Du',t:'date',req:1},{n:'fin',l:'Au (inclus)',t:'date',req:1}]},{n:'type',l:'Type',t:'select',o:CTYPES.map(c=>[c,c])},{n:'note',l:'Commentaire',t:'area',r:2}],{staff:uid,debut:dd,fin:dd},v=>W(async()=>{
     const staff=canValid()?v.staff:uid;const statut=canValid()?'valide':'demande';
     const over=new Set(S.conges.filter(c=>c.staff!==staff&&c.statut!=='refuse'&&c.debut<=v.fin&&v.debut<=c.fin).map(c=>c.staff));
     pushConge(staff,v,statut);await db.collection('conges').add({staff,debut:v.debut,fin:v.fin,type:v.type,note:v.note,statut,auteur:uid,ts:Date.now(),decideBy:canValid()?uid:'',decideTs:canValid()?Date.now():0});
