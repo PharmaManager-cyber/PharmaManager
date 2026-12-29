@@ -2156,7 +2156,7 @@ const NAVLBL={piluliers:'Piluliers',ordos:'Ordos infirmières',calendrier:'Calen
 const HID0=['perim','commandes','documents','routine','patients','comptoir','passation'];
 const canPilOf=x=>!!x&&!x.pilNo;
 const canPil=()=>!!uid&&(uid==='__admin'||canPilOf(S.staff[uid]));
-const canHomeoOf=x=>!!x&&(x.homeo!=null?!!x.homeo:/alexy|jagielski/.test(norm(x.nom||'')));
+const canHomeoOf=x=>!!x&&(x.homeo!=null?!!x.homeo:/alexy|clara|jagielski/.test(norm(x.nom||'')));
 const canHomeo=()=>!!uid&&(uid==='__admin'||canHomeoOf(S.staff[uid]));
 const HIDDEN={includes:k=>HID0.includes(k)||(k==='piluliers'&&!canPil())||(k==='homeo'&&!canHomeo())};
 const staffIds=()=>Object.keys(S.staff).filter(k=>S.staff[k].actif!==false).sort((a,b)=>S.staff[a].nom.localeCompare(S.staff[b].nom,'fr'));
