@@ -3426,12 +3426,13 @@ function toISO(v){
   if(v instanceof Date)return ymd(v);
   if(typeof v==='number'&&v>30000&&v<80000){const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
   const t=String(v==null?'':v);let m=t.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];
+  m=t.match(/^\s*(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})\b/);if(m)return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);
   m=t.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+pad(+m[2])+'-'+pad(+m[1])}
   return '';
 }
 const IMPF={
   top:[['n','Produit (désignation)',1,[/designation/,/libelle/,/produit/,/\bnom\b/,/specialite/]],['v','Quantité vendue sur la période',1,[/vendu/,/vente/,/quantite/,/\bqte\b/,/sortie/,/conso/]],['s','Stock actuel (facultatif)',0,[/stock/]],['cip','Code CIP (facultatif)',0,[/cip/,/ean/,/\bcode\b/]]],
-  garde:[['d','Date (début de garde)',1,[/date/,/debut/,/\bdu\b/,/jour/]],['f','Date de fin (facultatif)',0,[/\bfin\b/,/\bau\b/]],['n','Pharmacie',1,[/pharmacie/,/officine/,/\bnom\b/,/titulaire/]],['a','Adresse (facultatif)',0,[/adresse/,/\brue\b/]],['v','Ville (facultatif)',0,[/ville/,/commune/]],['t','Téléphone (facultatif)',0,[/\btel/,/phone/]],['k','Type de garde (facultatif)',0,[/type/]],['l','Libellé (facultatif)',0,[/libelle/,/motif/,/commentaire/]]],
+  garde:[['d','Date (début de garde)',1,[/date/,/debut/,/\bdu\b/,/jour/,/^\d{4}$/]],['f','Date de fin (facultatif)',0,[/\bfin\b/,/\bau\b/]],['n','Pharmacie',1,[/pharmacie/,/officine/,/\bnom\b/,/titulaire/]],['a','Adresse (facultatif)',0,[/adresse/,/\brue\b/]],['v','Ville (facultatif)',0,[/ville/,/commune/]],['t','Téléphone (facultatif)',0,[/\btel/,/phone/]],['k','Type de garde (facultatif)',0,[/type/]],['l','Libellé (facultatif)',0,[/libelle/,/motif/,/commentaire/]]],
   ansm:[['st','Statut',1,[/statut/]],['sp','Spécialité',1,[/specialite/,/produit/,/libelle/]],['mj','Date de mise à jour',0,[/mise a jour/,/\bmaj\b/,/\bdate\b/]],['rd','Remise à disposition',0,[/remise/,/disponibilite/,/\bfin\b/]]]
 };
 function impMap(){
