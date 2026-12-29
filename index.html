@@ -2149,14 +2149,16 @@ const S={view:'accueil',ordreq:[],pilres:[],pillog:[],pilprep:[],cfgP:{},routine
   prefs:{passation:true,rupture:true,deadline:true,done:true,mensuel:true,temp:true,lastSeen:0},
   names:{},staff:{},cfgO:{},loaded:{},f:{pass:'open',cmd:'actif',pat:'open',mois:monthKey(),cat:'all',q:''}};
 let db,user,dl,uid=null,pid=null,isAdmin=false,canPat=false,platAdmin=false,canW=true,ready=false;
-const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],messages:['Messages','chat'],piluliers:['Piluliers','pill'],ordos:['Ordos infirmières','doc2'],calendrier:['Calendrier de l’officine','cal'],routine:['Ouverture & fermeture','check'],comptoir:['Mode comptoir','monitor'],commandes:['Commandes & ruptures','pkg'],perim:['Péremptions','alert'],recap:['Récapitulatif pour le comptable','doc2'],biofrance:['Bon de commande Biofrance Synlab','flask'],menage:['Plan de la pharmacie','map'],
+const VIEWS={accueil:['Tableau de bord','home'],passation:['Infos importantes','book'],messages:['Messages','chat'],piluliers:['Piluliers','pill'],ordos:['Ordos infirmières','doc2'],calendrier:['Calendrier de l’officine','cal'],routine:['Ouverture & fermeture','check'],comptoir:['Mode comptoir','monitor'],commandes:['Commandes & ruptures','pkg'],perim:['Péremptions','alert'],homeo:['Homéo périmés','pill'],recap:['Récapitulatif pour le comptable','doc2'],biofrance:['Bon de commande Biofrance Synlab','flask'],menage:['Plan de la pharmacie','map'],
  taches:['Tâches mensuelles et trimestrielles','list'],temperatures:['Températures','thermo'],patients:['Informations patients','user'],
  documents:['Documents & procédures','folder'],conges:['Congés & absences','cal'],planning:['Planning de l’équipe','clock'],garde:['Pharmacie de garde','shield'],equipe:['Équipe','users'],parametres:['Paramètres','sliders']};
-const NAVLBL={piluliers:'Piluliers',ordos:'Ordos infirmières',calendrier:'Calendrier',routine:'Ouverture / fermeture',comptoir:'Mode comptoir',messages:'Messages',accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',perim:'Péremptions',recap:'Récap comptable',biofrance:'Biofrance Synlab',menage:'Plan & ménage',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
+const NAVLBL={piluliers:'Piluliers',ordos:'Ordos infirmières',calendrier:'Calendrier',routine:'Ouverture / fermeture',comptoir:'Mode comptoir',messages:'Messages',accueil:'Tableau de bord',passation:'Infos importantes',commandes:'Commandes & ruptures',perim:'Péremptions',homeo:'Homéo périmés',recap:'Récap comptable',biofrance:'Biofrance Synlab',menage:'Plan & ménage',taches:'Tâches',temperatures:'Températures',patients:'Patients',documents:'Documents',conges:'Congés',planning:'Planning',garde:'Pharmacie de garde',equipe:'Équipe',parametres:'Paramètres'};
 const HID0=['perim','commandes','documents','routine','patients','comptoir','passation'];
 const canPilOf=x=>!!x&&!x.pilNo;
 const canPil=()=>!!uid&&(uid==='__admin'||canPilOf(S.staff[uid]));
-const HIDDEN={includes:k=>HID0.includes(k)||(k==='piluliers'&&!canPil())};
+const canHomeoOf=x=>!!x&&(x.homeo!=null?!!x.homeo:/alexy|jagielski/.test(norm(x.nom||'')));
+const canHomeo=()=>!!uid&&(uid==='__admin'||canHomeoOf(S.staff[uid]));
+const HIDDEN={includes:k=>HID0.includes(k)||(k==='piluliers'&&!canPil())||(k==='homeo'&&!canHomeo())};
 const staffIds=()=>Object.keys(S.staff).filter(k=>S.staff[k].actif!==false).sort((a,b)=>S.staff[a].nom.localeCompare(S.staff[b].nom,'fr'));
 const nm=id=>(S.staff[id]&&S.staff[id].nom)||S.names[id]||(id==='__admin'?'Administrateur':'Un collègue');
 const ini=n=>(n||'?').split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase();
@@ -2270,6 +2272,7 @@ function reminders(){
   });
   if(P_.deadline&&new Date().getHours()>=17)S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').forEach(t=>out.push({l:'warn',t:`Tâche du jour non faite : ${t.titre}`,go:'taches'}));
   S.ordreq.filter(o=>o.st!=='done').forEach(o=>{const age=now-(o.ts||now);if(o.urg&&o.st==='todo')out.push({l:'urg',t:'Demande infirmière URGENTE : '+(o.patNom||'patient')+' · '+(ORD_TYPES[o.type]||ORD_TYPES.autre)[0],go:'ordos'});else if(o.st==='todo'&&age>2*36e5)out.push({l:'warn',t:'Demande infirmière sans réponse depuis '+(age>24*36e5?Math.floor(age/(24*36e5))+' j':Math.floor(age/36e5)+' h')+' : '+(o.patNom||'patient'),go:'ordos'});else if(o.ech&&o.ech<todayStr())out.push({l:'warn',t:'Demande infirmière en retard : '+(o.patNom||'patient')+' (échéance '+fdate(o.ech)+')',go:'ordos'})});
+  if(canHomeo()){const hp=S.perim.filter(l=>l.z==='homeo'&&l.exp&&!l.out);const per=hp.filter(l=>pdays(l.exp)<0).length,sou=hp.filter(l=>{const d=pdays(l.exp);return d>=0&&d<=30}).length;if(per)out.push({l:'urg',t:'Homéo : '+per+' lot'+(per>1?'s':'')+' périmé'+(per>1?'s':'')+' à retirer',go:'homeo'});if(sou)out.push({l:'warn',t:'Homéo : '+sou+' lot'+(sou>1?'s':'')+' périment sous 30 jours',go:'homeo'})}
   if(canPil())S.pilres.filter(r=>r.actif!==false).forEach(r=>(r.meds||[]).forEach(m=>{const q=medFin(m);if(q&&q.d<=7){const F=(pilFoyers().find(f=>f.id===r.foyer)||PIL_DOM);out.push({l:q.d<0?'urg':'warn',t:'Ordonnance '+m.nom+' : '+r.nom+' ('+(F?F.nom:'')+') · '+(q.d<0?'échue':q.d===0?'fin aujourd’hui':'fin dans '+q.d+' j'),go:'piluliers'})}}));
   if(canPil())S.pilres.filter(r=>r.actif!==false&&r.renew).forEach(r=>{const q=renewInfo(r);if(q&&q.d<=7){const F=(pilFoyers().find(f=>f.id===r.foyer)||PIL_DOM);out.push({l:q.d<0?'urg':'warn',t:'Ordonnance à renouveler : '+r.nom+' ('+(F?F.nom:'')+') · '+(q.d<0?'échue':q.d===0?'aujourd’hui':'dans '+q.d+' j'),go:'piluliers'})}});
   ['all'].concat(staffIds().filter(k=>k!==uid)).forEach(c=>{const n=chatUnreadOf(c);if(n)out.push({l:chatConv(c).some(m=>m.urg&&m.de!==uid&&m.ts>(crGet()[c]||0))?'urg':'warn',t:n+' message'+(n>1?'s':'')+' non lu'+(n>1?'s':'')+' · '+(c==='all'?'Toute l’équipe':nm(c)),go:'messages'})});
@@ -3147,7 +3150,7 @@ function zoneForm(z){
 
 /* ---------- péremptions : stock derrière (médicaments) et devant (parapharmacie) ---------- */
 const PV={z:'tous',q:'',st:'',n:120,arch:false};
-const PZ={derriere:'Derrière',devant:'Devant'};
+const PZ={derriere:'Derrière',devant:'Devant',homeo:'Homéo'};
 const PST={perime:['Périmé','red'],urgent:['≤ 30 jours','red'],j90:['≤ 90 jours','amber'],m6:['≤ 6 mois','blue'],ok:['OK','green']};
 const phKey=t=>{t=norm(t);if(!t)return '';if(/sans/.test(t))return 'sd';const m=t.match(/(\d+) ?mois (avant|apres)/);return m?m[1]+(m[2]==='avant'?'a':'p'):''};
 const phLabel=k=>k==='sd'?'Sans délai':k?(parseInt(k)+' mois '+(k.slice(-1)==='a'?'avant':'après')):'Non précisé';
@@ -3171,7 +3174,7 @@ function perimCard(){
   return `<section class="card"><h2>Péremptions<button class="lk" data-act="go" data-v="perim">Ouvrir</button></h2>
    <div style="display:flex;gap:8px;flex-wrap:wrap">${pill('red',c.perime+' périmé'+(c.perime>1?'s':''))}${pill('red',c.urgent+' sous 30 j')}${pill('amber',c.j90+' sous 90 j')}${pill('blue',c.m6+' sous 6 mois')}</div>
    ${top.length?`<div class="list" style="margin-top:8px">${top.map(l=>`<div class="item"><div class="mn"><div class="tt">${esc(l.nom)}</div><div class="sub">${esc(PZ[l.z]||'')} · ${fdate(l.exp)}</div></div>${pill(PST[l.st][1],l.d<0?'Périmé':'J-'+l.d)}</div>`).join('')}</div>`:'<div class="sub" style="margin-top:8px">Rien à retirer dans les 30 prochains jours.</div>'}</section>`}
-function perimRows(){let rows=perimData().rows;if(PV.z!=='tous')rows=rows.filter(l=>l.z===PV.z);const base=rows;if(PV.st)rows=rows.filter(l=>l.st===PV.st);if(PV.q){const q=norm(PV.q);rows=rows.filter(l=>l.nn.includes(q))}return{rows,base}}
+function perimRows(){let rows=perimData().rows;if(PV.z!=='tous')rows=rows.filter(l=>l.z===PV.z);else rows=rows.filter(l=>l.z!=='homeo');const base=rows;if(PV.st)rows=rows.filter(l=>l.st===PV.st);if(PV.q){const q=norm(PV.q);rows=rows.filter(l=>l.nn.includes(q))}return{rows,base}}
 function perimItem(l){
   const lim=l.lim?` · retour ${l.ph&&l.ph.slice(-1)==='a'?'avant':'jusqu’au'} ${fdate(l.lim)}`:'';
   return `<div class="item"><div class="mn"><div class="tt">${esc(l.nom)}</div><div class="sub">${l.lot?'Lot '+esc(l.lot)+' · ':''}${fdate(l.exp)} · ${esc(PZ[l.z]||'')}${l.ph?' · Pharmagreen : '+esc(phLabel(l.ph)):''}${lim}</div></div>
@@ -3183,12 +3186,12 @@ function perimList(){
 function perimArchView(){
   const l=S.perimArch.filter(x=>x.out>0).sort((a,b)=>b.out-a.out);
   return `<section class="card"><h2>Retirés ces 90 derniers jours (${l.length})</h2>${l.length?`<div class="list">${l.slice(0,200).map(x=>`<div class="item"><div class="mn"><div class="tt">${esc(x.nom)}</div><div class="sub">${x.lot?'Lot '+esc(x.lot)+' · ':''}péremption ${fdate(x.exp)} · retiré le ${new Date(x.out).toLocaleDateString('fr-FR')} par ${esc(nm(x.outBy))}</div></div><button class="btn sm" data-act="perimBack" data-id="${esc(x.id)}">Remettre</button></div>`).join('')}</div>`:'<div class="empty">Aucun retrait récent.</div>'}</section>`}
-function vPerim(){
+function vPerim(zf){if(!zf&&PV.z==='homeo')PV.z='tous';
   const D=perimData();const{base}=perimRows();const c={perime:0,urgent:0,j90:0,m6:0,ok:0};base.forEach(l=>c[l.st]++);
-  const zc=z=>D.rows.filter(l=>z==='tous'||l.z===z).length;
+  const zc=z=>D.rows.filter(l=>z==='tous'?l.z!=='homeo':l.z===z).length;
   return `<div class="toolbar"><div class="sub">${D.rows.length} lot${D.rows.length>1?'s':''} suivi${D.rows.length>1?'s':''}. Scannez les produits pour les ajouter ; retirez-les d’un clic une fois sortis du stock.</div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="perimAdd">${ico('plus')} Scanner / ajouter</button><button class="btn" data-act="perimImp">${ico('dl')} Importer Excel</button><button class="btn" data-act="perimArch">${PV.arch?'Masquer les retraits':'Voir les retraits'}</button></div></div>
-   <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 8px">${[['tous','Tous'],['derriere','Derrière'],['devant','Devant']].map(([k,t])=>`<button class="chip" data-act="perimZ" data-z="${k}" ${PV.z===k?'aria-pressed="true" style="background:var(--navy);color:#fff"':''}>${t} (${zc(k)})</button>`).join('')}</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="perimAdd">${ico('plus')} Scanner / ajouter</button>${zf?'':'<button class="btn" data-act="perimImp">'+ico('dl')+' Importer Excel</button>'}<button class="btn" data-act="perimArch">${PV.arch?'Masquer les retraits':'Voir les retraits'}</button></div></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 8px;${zf?'display:none':''}">${[['tous','Tous'],['derriere','Derrière'],['devant','Devant']].map(([k,t])=>`<button class="chip" data-act="perimZ" data-z="${k}" ${PV.z===k?'aria-pressed="true" style="background:var(--navy);color:#fff"':''}>${t} (${zc(k)})</button>`).join('')}</div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${Object.keys(PST).filter(k=>k!=='ok').map(k=>`<button class="chip" data-act="perimSt" data-s="${k}" ${PV.st===k?'aria-pressed="true" style="background:var(--navy);color:#fff"':''}>${PST[k][0]} (${c[k]})</button>`).join('')}</div>
    <input id="pq" type="search" placeholder="Rechercher un produit, un lot, un code CIP…" value="${esc(PV.q)}" aria-label="Rechercher" style="width:100%;margin-bottom:10px">
    <section class="card"><div id="perimList">${perimList()}</div></section>${PV.arch?perimArchView():''}`}
@@ -3222,7 +3225,7 @@ async function perimPut(l){
 const lastScans=[];
 function perimAddModal(z){
   modalView(`<h2>Scanner / ajouter des lots</h2><div class="note info">Cliquez dans la case « Scan », puis scannez le DataMatrix : si le produit est reconnu, il est ajouté tout seul. Sinon complétez les cases et validez.</div>
-   <label class="fl">Où est le stock ?<select id="pz"><option value="derriere"${z==='derriere'?' selected':''}>Derrière (médicaments)</option><option value="devant"${z==='devant'?' selected':''}>Devant (parapharmacie)</option></select></label>
+   <label class="fl">Où est le stock ?<select id="pz"><option value="derriere"${z==='derriere'?' selected':''}>Derrière (médicaments)</option><option value="devant"${z==='devant'?' selected':''}>Devant (parapharmacie)</option><option value="homeo"${z==='homeo'?' selected':''}>Homéopathie</option></select></label>
    <label class="fl">Scan<input id="psc" autocomplete="off" placeholder="Cliquez ici, puis scannez"></label>
    <div id="pmsg" class="sub" style="min-height:20px"></div>
    <label class="fl">Nom du produit<input id="pn" autocomplete="off"></label>
@@ -3447,18 +3450,19 @@ function impMap(){
 }
 const stOf=t=>{const n=norm(t);return /remise/.test(n)?'remise':/arret/.test(n)?'arret':/tension/.test(n)?'tension':/risque/.test(n)?'risque':/rupture/.test(n)?'rupture':''};
 
-const RENDER={piluliers:vPiluliers,ordos:vOrdos,calendrier:vCalendrier,routine:vRoutine,comptoir:vComptoir,messages:vMessages,accueil:vAccueil,passation:vPassation,commandes:vCommandes,perim:vPerim,recap:vRecap,biofrance:vBiofrance,menage:vMenage,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
+const RENDER={piluliers:vPiluliers,ordos:vOrdos,calendrier:vCalendrier,routine:vRoutine,comptoir:vComptoir,messages:vMessages,accueil:vAccueil,passation:vPassation,commandes:vCommandes,perim:vPerim,homeo:()=>{PV.z='homeo';return vPerim('homeo')},recap:vRecap,biofrance:vBiofrance,menage:vMenage,garde:vGarde,planning:vPlanning,taches:vTaches,temperatures:vTemperatures,patients:vPatients,documents:vDocuments,conges:vConges,equipe:vEquipe,parametres:vParametres};
 function render(){
   if(HID0.includes(S.view))S.view='accueil';
   if(S.view==='piluliers'&&uid&&!canPil())S.view='accueil';
+  if(S.view==='homeo'&&uid&&!canHomeo())S.view='accueil';
   if(!ready||!uid)return;
   const ae=document.activeElement;
-  if(ae&&ae.id==='pq'&&S.view==='perim'){const pl=$('#perimList');if(pl)pl.innerHTML=perimList();return}
+  if(ae&&ae.id==='pq'&&(S.view==='perim'||S.view==='homeo')){const pl=$('#perimList');if(pl)pl.innerHTML=perimList();return}
   if(ae&&ae.id==='cmsg'&&S.view==='messages'){chatPaint(true);return}
   if(ae&&ae.id==='q'&&S.view==='documents'){const dl_=$('#docList');if(dl_)dl_.innerHTML=docList();return}
   const rem=reminders().filter(x=>!HIDDEN.includes(x.go));const m=monthKey();
   const counts={messages:chatUnread(),passation:S.pass.filter(p=>!p.traite).length,commandes:S.cmd.filter(c=>c.statut==='rupture').length,taches:S.tach.filter(t=>t.mois===m&&t.statut!=='done').length+S.tj.filter(t=>t.date===todayStr()&&t.statut!=='done').length,perim:perimHot(),conges:canValid()?S.conges.filter(c=>c.statut==='demande').length:0,planning:S.swaps.filter(s=>(s.to===uid&&s.statut==='attente')||(canValid()&&s.statut==='accepte')).length};
-  {const GR=[['Quotidien',['accueil','messages','passation','taches','routine','temperatures','patients','piluliers','ordos']],['Équipe',['planning','calendrier','conges','garde','equipe']],['Pharmacie',['comptoir','menage','biofrance','recap','commandes','perim','documents']],['Administration',['parametres']]];
+  {const GR=[['Quotidien',['accueil','messages','passation','taches','routine','temperatures','patients','piluliers','ordos']],['Équipe',['planning','calendrier','conges','garde','equipe']],['Pharmacie',['comptoir','menage','biofrance','recap','commandes','perim','homeo','documents']],['Administration',['parametres']]];
    const btn=k=>`<button data-act="go" data-v="${k}" ${S.view===k?'aria-current="page"':''}>${ico(VIEWS[k][1])}<span class="lbl">${NAVLBL[k]}</span>${counts[k]?`<span class="cnt ${k==='commandes'||k==='perim'||(k==='passation'&&S.pass.some(p=>!p.traite&&p.urgent))?'hot':''}">${counts[k]}</span>`:''}</button>`;
    $('#nav').innerHTML=GR.map(([l,ks])=>{ks=ks.filter(k=>VIEWS[k]&&!HIDDEN.includes(k));return ks.length?`<div class="ngrp">${l}</div>`+ks.map(btn).join(''):''}).join('')}
   $('#ttl').textContent=VIEWS[S.view][0];{const sb=document.querySelector('.srch');if(sb&&!sb.firstChild)sb.innerHTML=ico('search')+'<span class="srt">Rechercher</span><kbd>Ctrl K</kbd>'}
@@ -3728,14 +3732,14 @@ const A={
   perimSt(d){PV.st=PV.st===d.s?'':d.s;PV.n=120;render()},
   perimMore(){PV.n+=200;const l=$('#perimList');if(l)l.innerHTML=perimList()},
   perimArch(){PV.arch=!PV.arch;render()},
-  perimAdd(){perimAddModal(PV.z==='devant'?'devant':'derriere')},
+  perimAdd(){perimAddModal(PV.z==='devant'?'devant':PV.z==='homeo'?'homeo':'derriere')},
   perimSave(){perimSaveForm(false)},
   perimImp(){perimImpModal()},
   perimImpGo(){perimImport()},
   perimOut(d){const l=S.perim.find(x=>x.id===d.id);if(!l)return;S.perim=S.perim.filter(x=>x.id!==d.id);render();db.doc('perim/'+d.id).update({out:Date.now(),outBy:uid}).then(()=>{log('perim','a retiré « '+l.nom+' » du stock');toast('Retiré : '+l.nom)}).catch(e=>{console.error(e);toast('Enregistrement impossible.','err')})},
   perimBack(d){db.doc('perim/'+d.id).update({out:0,outBy:null}).then(()=>toast('Remis dans le stock')).catch(()=>toast('Enregistrement impossible.','err'))},
   perimEdit(d){const l=S.perim.find(x=>x.id===d.id);if(!l)return;
-    modalForm('Modifier le lot',[{n:'nom',l:'Nom du produit',req:1},{row:[{n:'lot',l:'N° de lot'},{n:'exp',l:'Date de péremption',t:'date',req:1}]},{row:[{n:'z',l:'Stock',t:'select',o:[['derriere','Derrière'],['devant','Devant']]},{n:'ph',l:'Pharmagreen',t:'select',o:PHOPT}]},{n:'del',l:'Supprimer ce lot (erreur de saisie)',t:'check'}],l,v=>W(async()=>{
+    modalForm('Modifier le lot',[{n:'nom',l:'Nom du produit',req:1},{row:[{n:'lot',l:'N° de lot'},{n:'exp',l:'Date de péremption',t:'date',req:1}]},{row:[{n:'z',l:'Stock',t:'select',o:[['derriere','Derrière'],['devant','Devant'],['homeo','Homéo']]},{n:'ph',l:'Pharmagreen',t:'select',o:PHOPT}]},{n:'del',l:'Supprimer ce lot (erreur de saisie)',t:'check'}],l,v=>W(async()=>{
       if(v.del){await db.doc('perim/'+l.id).delete();log('perim','a supprimé le lot « '+l.nom+' »');return}
       await db.doc('perim/'+l.id).update({nom:v.nom.trim(),lot:v.lot.trim(),exp:v.exp,z:v.z,ph:v.ph,ctrl:Date.now()});log('perim','a modifié le lot « '+v.nom.trim()+' »')},'Lot enregistré'))},
   rmMove(d){const n=+d.d;const cur=S.f.rm||monthKey();const[y,m]=cur.split('-').map(Number);S.f.rm=monthKey(new Date(y,m-1+n,1));render()},
@@ -3862,8 +3866,8 @@ const A={
     try{await db.doc('staff/'+id).set({nom,role:'admin',resp:'Titulaire',valideConges:true,salt,hash:await hashPin(p,salt),n:p.length,actif:true,created:Date.now()});S.staff[id]={nom,role:'admin',actif:true};LK.err='';enter(id)}catch(e){LK.err='Création impossible. Vérifiez vos droits.';renderLock()}},
   newStaff(){modalForm('Ajouter un collaborateur',[{n:'nom',l:'Nom et prénom',req:1},{n:'role',l:'Rôle',t:'select',o:Object.entries(ROLES)},{n:'resp',l:'Responsabilités (texte libre)',t:'area',r:2},{n:'valideConges',l:'Peut valider les demandes de congés',t:'check'},...PINF],{role:'preparateur'},v=>W(async()=>{
     const salt=newSalt(),id='s'+Date.now().toString(36);await db.doc('staff/'+id).set({nom:v.nom.trim(),role:v.role,resp:v.resp,valideConges:v.valideConges,salt,hash:await hashPin(v.pin,salt),n:v.pin.length,actif:true,created:Date.now()});log('staff','a ajouté le collaborateur « '+v.nom+' »')},'Collaborateur ajouté'),{ok:'Ajouter',validate:pinVal})},
-  editStaff(d){const st=S.staff[d.id];modalForm('Modifier '+st.nom,[{n:'nom',l:'Nom et prénom',req:1},{n:'role',l:'Rôle',t:'select',o:Object.entries(ROLES)},{n:'resp',l:'Responsabilités',t:'area',r:2},{n:'cpMois',l:'Congés payés acquis par mois (jours ouvrables, 2,5 par défaut)',t:'number',step:'0.01'},{n:'droitCP',l:'Droit de départ aux congés payés (jours ouvrables, 30 par défaut)',t:'number',step:'0.5'},{n:'valideConges',l:'Peut valider les demandes de congés',t:'check'},{n:'noPdf',l:'Interdire le téléchargement du PDF du récap comptable',t:'check'},{n:'pil',l:'Accès à l’onglet Piluliers (décochez pour le masquer à cette personne)',t:'check'},{n:'actif',l:'Collaborateur actif (peut se connecter)',t:'check'}],{pil:canPilOf(st),noPdf:!!st.noPdf,nom:st.nom,role:st.role,resp:st.resp||'',actif:st.actif!==false,cpMois:st.cpMois==null?2.5:st.cpMois,droitCP:st.droitCP==null?30:st.droitCP,valideConges:!!st.valideConges},v=>W(async()=>{
-    await db.doc('staff/'+d.id).update({nom:v.nom.trim(),role:v.role,resp:v.resp,actif:v.actif,cpMois:v.cpMois===''?2.5:v.cpMois,droitCP:v.droitCP===''?30:v.droitCP,valideConges:v.valideConges,noPdf:!!v.noPdf,pilNo:!v.pil});log('staff','a modifié le profil de '+v.nom)},'Profil enregistré'),{validate:v=>{const ad=staffIds().filter(k=>roleOf(k)==='admin');return ad.length===1&&ad[0]===d.id&&(v.role!=='admin'||!v.actif)?'Il doit rester au moins un administrateur actif.':''}})},
+  editStaff(d){const st=S.staff[d.id];modalForm('Modifier '+st.nom,[{n:'nom',l:'Nom et prénom',req:1},{n:'role',l:'Rôle',t:'select',o:Object.entries(ROLES)},{n:'resp',l:'Responsabilités',t:'area',r:2},{n:'cpMois',l:'Congés payés acquis par mois (jours ouvrables, 2,5 par défaut)',t:'number',step:'0.01'},{n:'droitCP',l:'Droit de départ aux congés payés (jours ouvrables, 30 par défaut)',t:'number',step:'0.5'},{n:'valideConges',l:'Peut valider les demandes de congés',t:'check'},{n:'noPdf',l:'Interdire le téléchargement du PDF du récap comptable',t:'check'},{n:'pil',l:'Accès à l’onglet Piluliers (décochez pour le masquer à cette personne)',t:'check'},{n:'homeo',l:'Accès à l’onglet Homéo périmés',t:'check'},{n:'actif',l:'Collaborateur actif (peut se connecter)',t:'check'}],{pil:canPilOf(st),homeo:canHomeoOf(st),noPdf:!!st.noPdf,nom:st.nom,role:st.role,resp:st.resp||'',actif:st.actif!==false,cpMois:st.cpMois==null?2.5:st.cpMois,droitCP:st.droitCP==null?30:st.droitCP,valideConges:!!st.valideConges},v=>W(async()=>{
+    await db.doc('staff/'+d.id).update({nom:v.nom.trim(),role:v.role,resp:v.resp,actif:v.actif,cpMois:v.cpMois===''?2.5:v.cpMois,droitCP:v.droitCP===''?30:v.droitCP,valideConges:v.valideConges,noPdf:!!v.noPdf,pilNo:!v.pil,homeo:!!v.homeo});log('staff','a modifié le profil de '+v.nom)},'Profil enregistré'),{validate:v=>{const ad=staffIds().filter(k=>roleOf(k)==='admin');return ad.length===1&&ad[0]===d.id&&(v.role!=='admin'||!v.actif)?'Il doit rester au moins un administrateur actif.':''}})},
   resetPin(d){modalForm('Nouveau code pour '+nm(d.id),PINF,{},v=>W(async()=>{const salt=newSalt();await db.doc('staff/'+d.id).update({salt,hash:await hashPin(v.pin,salt),n:v.pin.length});log('staff','a réinitialisé le code de '+nm(d.id))},'Code modifié'),{validate:pinVal,ok:'Enregistrer le code'})},
   changePin(){const st=S.staff[uid];if(!st)return;modalForm('Changer mon code',[{n:'cur',l:'Code actuel',t:'password',pat:'\\d{4,6}',req:1},...PINF],{},async v=>{
     if(await hashPin(v.cur,st.salt)!==st.hash){toast('Le code actuel est incorrect.','err');return}
